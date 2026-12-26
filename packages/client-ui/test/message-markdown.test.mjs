@@ -23,6 +23,7 @@ registerHooks({
   },
 });
 const { MessageMarkdown, showsMarkdown } = await import("../src/message-markdown.tsx");
+const { ArticleMarkdown } = await import("../src/article-markdown-view.tsx");
 const { MessageCode } = await import("../src/message-code.tsx");
 const { MessageReadingStore } = await import("../src/message-reading.ts");
 const { Message } = await import("../src/chat-message.tsx");
@@ -174,6 +175,20 @@ test("the copy button copies the code as written and says how it went", async (c
   await act(async () => root.unmount());
 });
 
+test("many lines are drawn whole and in order", () => {
+  const lines = Array.from({ length: 2501 }, (_, at) => `${at}`);
+  assert.ok(html(lines.join("\n")) === `<div class="message-markdown"><p>${lines.join("<br/>")}</p></div>`);
+});
+
+test("nothing drawn lacks a key", (context) => {
+  const errors = context.mock.method(console, "error", () => {});
+  const source =
+    "a **b** *c*\n\n- d\n- e\n\n| f | g |\n| --- | --- |\n| 1 | 2 |\n\n> [h [**i**](https://example.com/i) j](https://example.com/h)\n\n```js\nx = 1\n```";
+  html(source);
+  renderToStaticMarkup(createElement(ArticleMarkdown, { markdown: source }));
+  assert.equal(errors.mock.callCount(), 0);
+});
+
 test("a long hostile message is drawn in linear time", () => {
   for (const source of [
     `https://a${".".repeat(60_000)}x`,
@@ -185,6 +200,7 @@ test("a long hostile message is drawn in linear time", () => {
     " *a\n".repeat(15_000),
     // More pieces than a call can take as arguments.
     "1\n".repeat(130_000),
+    `[a [${"1\n".repeat(130_000)}](https://a.b/c) d](https://a.b/e)`,
     `\`\`\`js\n${"1,".repeat(130_000)}\n\`\`\``,
   ]) {
     const start = performance.now();

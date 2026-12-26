@@ -1,4 +1,4 @@
-import { Children, createContext, createElement, type FunctionComponent, Fragment, type ReactNode, useContext, useMemo, useState } from "react";
+import { createContext, createElement, type FunctionComponent, Fragment, type ReactNode, useContext, useMemo, useState } from "react";
 import { type Block, type Inline, parseArticleMarkdown } from "./article-markdown.ts";
 import { t } from "./i18n.ts";
 import { Icon } from "./ui.tsx";
@@ -12,12 +12,18 @@ export function ArticleMarkdown({ markdown }: { markdown: string }) {
   return el("div", { className: "article-body" }, blocks.map(block));
 }
 
+/** More children than this are passed in groups: about 125,000 arguments overflow the stack. */
+const MAX_CHILDREN = 1000;
+
 /**
- * An element with these children. The tree never changes after it is parsed, so its nodes
- * take their position as key. Passed one by one, 125,000 of them would overflow the stack.
+ * An element with its children passed one by one. The tree never changes after it is
+ * parsed, so its nodes need no keys.
  */
-export function el(tag: string, props: Record<string, unknown> | null, children: ReactNode[]): ReactNode {
-  return createElement(tag, props, Children.toArray(children));
+export function el(tag: string | typeof Fragment, props: Record<string, unknown> | null, children: ReactNode[]): ReactNode {
+  if (children.length <= MAX_CHILDREN) return createElement(tag, props, ...children);
+  const groups: ReactNode[] = [];
+  for (let at = 0; at < children.length; at += MAX_CHILDREN) groups.push(el(Fragment, null, children.slice(at, at + MAX_CHILDREN)));
+  return el(tag, props, groups);
 }
 
 /** The dialog's own headings take the first levels, so the article's start below them. */
@@ -114,7 +120,7 @@ function inline(node: Inline, insideLink: boolean): ReactNode {
       );
     case "link": {
       const children = node.children.map((child) => inline(child, true));
-      if (insideLink) return createElement(Fragment, null, Children.toArray(children));
+      if (insideLink) return el(Fragment, null, children);
       return el("a", { href: node.href, target: "_blank", rel: "noopener noreferrer", referrerPolicy: "no-referrer" }, children);
     }
     case "image":
