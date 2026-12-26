@@ -264,6 +264,13 @@ that fails leaves a link to it. Closing the dialog stops a read in flight. The s
 serves one synthetic article (`receive_media` kinds `article_link`, `article_link_removed`
 and `article_link_refused`; `web_link` is a link to another site).
 
+Texts a WeChat ClawBot answers with are drawn from their Markdown by the same reader
+(`src/message-markdown.tsx`), with pictures as links. `src/chat-markdown.ts` first rewrites
+other ways to write lists, rules, fences and tables into the form that reader takes, and
+marks that format nothing stay in the text. Code blocks show their
+language, a copy button and simple colors (`src/code-colors.ts`). Every other message,
+including what you send to a ClawBot, shows its text as written. **Copy text** copies the text as sent.
+
 Chat messages, the main viewer and its strip share one preview cache. Requests for the same account, asset, quality and source hash are deduplicated.
 Idle previews are retained within a 64 MiB / 128-entry budget; visible previews stay
 pinned until their consumers close. Reopening a chat or viewer reuses retained blob

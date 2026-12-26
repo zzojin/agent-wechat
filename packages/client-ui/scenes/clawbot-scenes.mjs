@@ -29,6 +29,71 @@ async function expectClawBotName({ page, expect }) {
   }
 }
 
+// What a WeChat ClawBot answers, drawn from its Markdown. The simulator's ClawBot only sends one plain
+// answer, so these texts come from Daniel, and the thread routes give his chat a ClawBot's ID on their way to the UI.
+const PEER = "sim_daniel";
+
+const HOTELS = `## A hotel near the station
+
+It has **breakfast** and costs *less* than last week:
+
+Hotel | Price | Rating
+--- | --- | ---
+Harbor View | ~~$140~~ $96 | 5* superior
+
+1. Book by Friday
+   - Ask for a quiet room
+
+2. Compare on https://example.com/hotels (no sign-in)`;
+
+const SCRIPT = `> Prices change daily, so this checks them again.
+
+\`\`\`python
+print("Total:", 96 * 3)  # 3 nights
+\`\`\``;
+
+async function seedAnswersWorld(sim) {
+  await sim.addAccount(ACCOUNT);
+  await sim.signIn(ACCOUNT);
+  await sim.warmAvatars(["sim_mei"], ["MC"]);
+  await sim.advance(120);
+  await sim.inbound("sim_mei", "Are we still on for lunch tomorrow?");
+  await sim.settled("sim_mei", 1);
+  await sim.advance(30);
+  await sim.inbound(PEER, "Find **one** hotel near the station", { self: true });
+  await sim.advance(20);
+  await sim.inbound(PEER, HOTELS);
+  await sim.advance(20);
+  await sim.inbound(PEER, SCRIPT);
+  await sim.settled(PEER, 3);
+  // Read already: opening the chat would otherwise bring an event that names Daniel's chat.
+  await sim.markRead(PEER);
+  return {};
+}
+
+const answersWorld = (sim) => sim.snapshot("clawbot-answers", seedAnswersWorld);
+
+/** Asks the hub for Daniel's chat where the UI asks for the ClawBot's, and names it in the answer as the hub names a ClawBot. */
+async function routeAnswers(page) {
+  await page.route(/\/v1\/accounts\/[^/]+\/threads(?:[/?]|$)/, async (route) => {
+    const response = await route.fetch({ url: route.request().url().replace(encodeURIComponent(CLAWBOT_ID), PEER) });
+    const body = JSON.parse((await response.text()).replaceAll(PEER, CLAWBOT_ID));
+    for (const thread of [body, ...(body.items ?? [])]) if (thread.id === CLAWBOT_ID) thread.displayName = null;
+    await route.fulfill({ response, json: body });
+  });
+}
+
+async function answersReady({ page, expect }) {
+  await expect(page.locator(".chat-row")).toHaveCount(2);
+  const answers = page.locator(".message-markdown");
+  await expect(answers).toHaveCount(2);
+  await expect(answers.getByRole("heading", { name: "A hotel near the station" })).toBeVisible();
+  await expect(answers.getByRole("cell", { name: "5* superior" })).toBeVisible();
+  await expect(answers.getByRole("button", { name: "Copy" })).toBeVisible();
+  // What you send stays as written.
+  await expect(page.locator("article.own").getByText("Find **one** hotel near the station")).toBeVisible();
+}
+
 export const clawbotScenes = [
   {
     name: "clawbot-chat",
@@ -52,5 +117,29 @@ export const clawbotScenes = [
     verify: async ({ page, expect }) => {
       await expectClawBotName({ page, expect });
     },
+  },
+  {
+    name: "clawbot-answer",
+    route: "chat",
+    description:
+      "A ClawBot chat whose answers show their Markdown as headings, a table, lists, a quote, a link and colored code, below your own text as written.",
+    viewports: ["desktop", "narrow"],
+    setup: answersWorld,
+    target: () => ({ account: ACCOUNT.id, thread: CLAWBOT_ID }),
+    prepare: ({ page }) => routeAnswers(page),
+    ready: answersReady,
+  },
+  {
+    name: "clawbot-answer-dark",
+    route: "chat",
+    description: "The same ClawBot answers in the dark theme, with its own link and code colors.",
+    viewports: ["desktop"],
+    setup: answersWorld,
+    target: () => ({ account: ACCOUNT.id, thread: CLAWBOT_ID }),
+    prepare: async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("agentwechat-theme", "dark"));
+      await routeAnswers(page);
+    },
+    ready: answersReady,
   },
 ];

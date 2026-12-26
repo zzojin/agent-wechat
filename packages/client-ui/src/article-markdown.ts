@@ -4,13 +4,17 @@
 // breaks, emphasis, inline code, links, images, lists, quotes, fenced code, simple tables
 // and rules. There is no HTML in the result: a `<` is text like any other character, and an
 // address that is not plain http or https is dropped, leaving its text.
+//
+// That converter escapes marks that are text, so one left over here is dropped. A chat message is
+// written by hand or by a bot, and is read `asWritten`: every mark that formats nothing stays.
 import { sharedLinkTarget } from "./shared-link-target.ts";
 
 export type Inline =
   | { kind: "text"; text: string }
   | { kind: "break" }
   | { kind: "code"; text: string }
-  | { kind: "strong" | "emphasis"; children: Inline[] }
+  /** The article parser writes no `strike`; a chat message adds it. */
+  | { kind: "strong" | "emphasis" | "strike"; children: Inline[] }
   | { kind: "link"; href: string; children: Inline[] }
   | { kind: "image"; src: string; alt: string };
 
@@ -20,7 +24,8 @@ export type Block =
   | { kind: "rule" }
   | { kind: "code"; language: string; text: string }
   | { kind: "quote"; children: Block[] }
-  | { kind: "list"; ordered: boolean; items: Block[][] }
+  /** `start` is the first number of an ordered list that does not begin at 1. */
+  | { kind: "list"; ordered: boolean; start?: number; items: Block[][] }
   | { kind: "table"; head: Inline[][]; rows: Inline[][][] };
 
 /** Lists and quotes nested deeper than this are shown as plain paragraphs. */
@@ -29,6 +34,9 @@ export const MAX_BLOCK_DEPTH = 12;
 export const MAX_INLINE_DEPTH = 6;
 
 const WECHAT_ARTICLE_IMAGE_HOSTS = new Set(["mmbiz.qpic.cn", "mmbiz.qlogo.cn"]);
+
+/** Stands for an escaped `~` in text read as written, so that it is not taken for a mark. Never a character of real text. */
+export const ESCAPED_TILDE = "\ufdd0";
 
 /** A web address a link or image may use, or null. */
 export function webAddress(raw: string): string | null {
@@ -66,9 +74,10 @@ type Token =
 
 const PUNCTUATION = /[!-/:-@[-`{-~]/;
 const SPECIAL = /[\\\n`*![\]]/g;
-const ADDRESS = /\(([^\s()]*)\)/y;
+/** An address may hold brackets in pairs, as `/wiki/A_(b)` does. */
+const ADDRESS = /\(((?:[^\s()]|\([^\s()]*\))*)\)/y;
 
-function tokens(source: string): Token[] {
+function tokens(source: string, asWritten: boolean): Token[] {
   const out: Token[] = [];
   let text = "";
   const flush = () => {
@@ -88,7 +97,7 @@ function tokens(source: string): Token[] {
     if (char === "\\") {
       const escaped = source[at + 1];
       if (escaped !== undefined && PUNCTUATION.test(escaped)) {
-        text += escaped;
+        text += asWritten && escaped === "~" ? ESCAPED_TILDE : escaped;
         at += 2;
       } else {
         text += char;
@@ -114,8 +123,15 @@ function tokens(source: string): Token[] {
       const count = run(source, at, "*");
       const before = source[at - 1];
       const after = source[at + count];
+      // One star between digits multiplies them: `100*2`.
+      const times = asWritten && count === 1 && /\d/.test(before ?? "") && /\d/.test(after ?? "");
       flush();
-      out.push({ kind: "stars", count, opens: after !== undefined && !/\s/.test(after), closes: before !== undefined && !/\s/.test(before) });
+      out.push({
+        kind: "stars",
+        count,
+        opens: !times && after !== undefined && !/\s/.test(after),
+        closes: !times && before !== undefined && !/\s/.test(before),
+      });
       at += count;
     } else if (char === "!" && source[at + 1] !== "[") {
       text += char;
@@ -205,7 +221,7 @@ function append(nodes: Inline[], more: Inline[]) {
   }
 }
 
-function build(list: Token[], from: number, to: number, depth: number): Inline[] {
+function build(list: Token[], from: number, to: number, depth: number, asWritten: boolean): Inline[] {
   // The first frame is the result; each later one is an emphasis still open.
   const result: Inline[] = [];
   const frames: Frame[] = [{ size: 0, nodes: result }];
@@ -231,20 +247,21 @@ function build(list: Token[], from: number, to: number, depth: number): Inline[]
       }
       // The converter escapes every star that is text, so a run beside text that pairs with
       // nothing is what an empty bold element left behind. Stars standing alone stay.
-      if (!token.opens && !token.closes) add(top().nodes, "*".repeat(left));
+      if (!token.opens && (asWritten || !token.closes)) add(top().nodes, "*".repeat(left));
     } else if (token.end < 0) add(top().nodes, token.image ? "![" : "[");
     else {
       const close = list[token.end];
+      const raw = close.kind === "close" ? close.raw : "";
       const address = close.kind === "close" && close.address !== null ? (token.image ? articleImageAddress(close.address) : webAddress(close.address)) : null;
       if (token.image) {
         const alt = plain(list, index + 1, token.end).trim();
         if (address) top().nodes.push({ kind: "image", src: address, alt });
-        else add(top().nodes, alt);
+        else add(top().nodes, asWritten ? `![${alt}${raw}` : alt);
       } else {
         const children: Inline[] =
-          depth < MAX_INLINE_DEPTH ? build(list, index + 1, token.end, depth + 1) : [{ kind: "text", text: plain(list, index + 1, token.end) }];
+          depth < MAX_INLINE_DEPTH ? build(list, index + 1, token.end, depth + 1, asWritten) : [{ kind: "text", text: plain(list, index + 1, token.end) }];
         if (address && children.length) top().nodes.push({ kind: "link", href: address, children });
-        else append(top().nodes, children);
+        else append(top().nodes, asWritten ? [{ kind: "text", text: "[" }, ...children, { kind: "text", text: raw }] : children);
       }
       index = token.end;
     }
@@ -258,9 +275,9 @@ function build(list: Token[], from: number, to: number, depth: number): Inline[]
 }
 
 /** Inline Markdown: text, line breaks, emphasis, code, links and images. */
-export function parseInline(source: string): Inline[] {
-  const list = tokens(source);
-  return build(list, 0, list.length, 0);
+export function parseInline(source: string, asWritten = false): Inline[] {
+  const list = tokens(source, asWritten);
+  return build(list, 0, list.length, 0, asWritten);
 }
 
 const FENCE = /^(`{3,})([A-Za-z0-9+#-]*)$/;
@@ -268,7 +285,8 @@ const HEADING = /^(#{1,6}) +(.*)$/;
 const ITEM = /^(- |\d{1,9}\. )/;
 const DIVIDER = /^\|(?: *:?-+:? *\|)+$/;
 
-function cells(line: string): string[] {
+/** The cells of a table row that starts and ends with a bar. */
+export function cells(line: string): string[] {
   const found: string[] = [];
   let cell = "";
   for (let at = 0; at < line.length; at += 1) {
@@ -299,11 +317,11 @@ function startsBlock(lines: string[], at: number): boolean {
   );
 }
 
-function blocks(lines: string[], depth: number): Block[] {
+function blocks(lines: string[], depth: number, asWritten: boolean): Block[] {
   const out: Block[] = [];
   if (depth > MAX_BLOCK_DEPTH) {
     const text = lines.filter((line) => line.trim()).join("\n");
-    return text ? [{ kind: "paragraph", children: parseInline(text) }] : [];
+    return text ? [{ kind: "paragraph", children: parseInline(text, asWritten) }] : [];
   }
   let at = 0;
   while (at < lines.length) {
@@ -321,7 +339,7 @@ function blocks(lines: string[], depth: number): Block[] {
       out.push({ kind: "code", language: fence[2], text: lines.slice(at + 1, end).join("\n") });
       at = end + 1;
     } else if (heading) {
-      out.push({ kind: "heading", level: heading[1].length, children: parseInline(heading[2].trim()) });
+      out.push({ kind: "heading", level: heading[1].length, children: parseInline(heading[2].trim(), asWritten) });
       at += 1;
     } else if (line === "---") {
       out.push({ kind: "rule" });
@@ -332,7 +350,7 @@ function blocks(lines: string[], depth: number): Block[] {
         quoted.push(lines[at].replace(/^> ?/, ""));
         at += 1;
       }
-      out.push({ kind: "quote", children: blocks(quoted, depth + 1) });
+      out.push({ kind: "quote", children: blocks(quoted, depth + 1, asWritten) });
     } else if (item) {
       const ordered = item[1] !== "- ";
       const items: Block[][] = [];
@@ -349,30 +367,31 @@ function blocks(lines: string[], depth: number): Block[] {
           body.push(lines[at].slice(indent.length));
           at += 1;
         }
-        items.push(blocks(body, depth + 1));
+        items.push(blocks(body, depth + 1, asWritten));
       }
-      out.push({ kind: "list", ordered, items });
+      const start = ordered ? Number.parseInt(item[1], 10) : 1;
+      out.push({ kind: "list", ordered, ...(start === 1 ? {} : { start }), items });
     } else if (line.startsWith("|") && DIVIDER.test(lines[at + 1] ?? "")) {
       const head = cells(line);
       const rows: Inline[][][] = [];
       at += 2;
       while (at < lines.length && lines[at].startsWith("|")) {
         const row = cells(lines[at]);
-        rows.push(head.map((_, column) => parseInline(row[column] ?? "")));
+        rows.push(head.map((_, column) => parseInline(row[column] ?? "", asWritten)));
         at += 1;
       }
-      out.push({ kind: "table", head: head.map(parseInline), rows });
+      out.push({ kind: "table", head: head.map((cell) => parseInline(cell, asWritten)), rows });
     } else {
       const start = at;
       at += 1;
       while (at < lines.length && lines[at].trim() && !startsBlock(lines, at)) at += 1;
-      out.push({ kind: "paragraph", children: parseInline(lines.slice(start, at).join("\n")) });
+      out.push({ kind: "paragraph", children: parseInline(lines.slice(start, at).join("\n"), asWritten) });
     }
   }
   return out;
 }
 
-/** The article body as blocks, in order. */
-export function parseArticleMarkdown(markdown: string): Block[] {
-  return blocks(markdown.replace(/\r\n?/g, "\n").split("\n"), 0);
+/** The article body, or a chat message read `asWritten`, as blocks in order. */
+export function parseArticleMarkdown(markdown: string, asWritten = false): Block[] {
+  return blocks(markdown.replace(/\r\n?/g, "\n").split("\n"), 0, asWritten);
 }

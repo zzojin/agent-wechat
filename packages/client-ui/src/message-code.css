@@ -1,0 +1,69 @@
+.message-code {
+  --code-comment: #5f6b62;
+  --code-string: #1a6b3c;
+  --code-number: #0b5cad;
+  --code-keyword: #8a2be2;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.dark .message-code {
+  --code-comment: #a3ada5;
+  --code-string: #86d6a3;
+  --code-number: #8ec5ff;
+  --code-keyword: #d3a8ff;
+}
+.message-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line);
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
+  font-size: 0.85em;
+}
+.message-code-head > span {
+  text-transform: uppercase;
+}
+.message-code-head button {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--accent-ink);
+  font-size: inherit;
+  cursor: pointer;
+}
+.message-code-head button:hover:not(:disabled) {
+  text-decoration: underline;
+}
+@media (pointer: coarse) {
+  .message-code-head button {
+    min-height: 44px;
+    padding: 6px 8px;
+  }
+}
+.message-code .code-comment {
+  color: var(--code-comment);
+}
+.message-code .code-string {
+  color: var(--code-string);
+}
+.message-code .code-number {
+  color: var(--code-number);
+}
+.message-code .code-keyword,
+.message-code .code-key {
+  color: var(--code-keyword);
+}
+.message-code pre {
+  margin: 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  tab-size: 4;
+}
+.message-code pre code {
+  padding: 0;
+  background: none;
+  white-space: pre;
+}

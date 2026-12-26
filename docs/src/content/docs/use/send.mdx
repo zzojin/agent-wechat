@@ -339,6 +339,8 @@ A WeChat ClawBot chat (its ID ends in `@weclaw`) is read and answered like a one
 
 Anything else fails with `clawbot_send_unsupported` before any of it is sent: quotes, original-quality videos, files over 25 MB, stickers, cards, locations, pats, photo sets and combined forwards (group-only mentions fail with `mentions_require_group`).
 
+The app shows the Markdown in a ClawBot's answers: headings, lists, tables, quotes, links and code with a **Copy** button. Pictures in an answer appear as links and aren't loaded. Your own messages, and every other chat, show their text as written. Copying a message, the CLI and the API give the original text.
+
 ## Accept or send back a transfer
 
 Accept a WeChat Pay transfer someone sent you, or send it back to them. This moves real money. You need the transfer message's full `id`. `wx transfers list --direction received` (`GET /transfers?direction=received`) lists the transfers waiting for you with their messages; `--direction sent` lists the ones you sent that haven't been accepted yet. You can also find the message with `wx messages list CHAT_ID --json`.

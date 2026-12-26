@@ -13,6 +13,7 @@ import { formatLocale, t } from "./i18n.ts";
 import { LocationMessage } from "./location-message.tsx";
 import { MediaCard } from "./media.tsx";
 import { MessageActions } from "./message-actions.tsx";
+import { MessageMarkdown, showsMarkdown } from "./message-markdown.tsx";
 import { messagePresentation, recallText, textUnavailable } from "./message-presentation.ts";
 import { MessageSummaryCard } from "./message-summary.tsx";
 import { MessageText } from "./message-text.tsx";
@@ -317,6 +318,11 @@ export function Message({
             <MessageActions message={m} connection={connection} />
             {presentation === "recalled" ? (
               <div className="bubble recalled">{recallText(m)}</div>
+            ) : showsMarkdown(m) ? (
+              <div className="bubble">
+                <MessageMarkdown text={m.body ?? ""} />
+                <MessageTranslationPanel message={m} connection={connection} />
+              </div>
             ) : presentation === "text" ? (
               <div className="bubble">
                 <p data-partial-quote-message-id={canPartialQuoteMessage(m) ? m.id : undefined}>

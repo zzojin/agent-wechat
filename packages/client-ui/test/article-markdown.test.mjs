@@ -204,6 +204,51 @@ test("a list item holds its own blocks, and a block right after a text line star
   ]);
 });
 
+test("a list that starts at another number keeps it", () => {
+  const [list, , next] = parseArticleMarkdown("1. a\n2. b\n\ntext\n\n3. c\n4. d");
+  assert.equal("start" in list, false);
+  assert.deepEqual([next.start, next.items.length], [3, 2]);
+});
+
+test("read as written, a mark that formats nothing stays", () => {
+  const { strong, emphasis } = {
+    strong: (...children) => ({ kind: "strong", children }),
+    emphasis: (...children) => ({ kind: "emphasis", children }),
+  };
+  for (const same of [
+    "5* 酒店，4* 酒店",
+    "char* s = 0; int* p",
+    "100*2 和 200*3",
+    "2 * 3",
+    "选项[A](推荐)",
+    "[官网](www.example.invalid)",
+    "[](https://example.invalid/)",
+    "![图](sandbox:/a.png)",
+  ])
+    assert.deepEqual(parseInline(same, true), [text(same)], same);
+  assert.deepEqual(parseInline("**重点* 说明", true), [text("**重点* 说明")]);
+  assert.deepEqual(parseInline("**共 2*3 间** *好*", true), [strong(text("共 2*3 间")), text(" "), emphasis(text("好"))]);
+  assert.deepEqual(parseInline("[**A**](推荐)", true), [text("["), strong(text("A")), text("](推荐)")]);
+  // In every kind of block too.
+  const mark = "5* a [b](c)";
+  const tree = parseArticleMarkdown(
+    `# ${mark}\n\n> ${mark}\n\n- ${mark}\n\n| ${mark} |\n| --- |\n| ${mark} |\n\n${mark}\n\n${"> ".repeat(MAX_BLOCK_DEPTH + 1)}${mark}`,
+    true,
+  );
+  assert.deepEqual(
+    nodes(tree)
+      .filter((node) => node.kind === "text")
+      .map((node) => node.text),
+    Array(7).fill(mark),
+  );
+  // The daemon's converter escapes such marks, so in an article they are left over.
+  assert.deepEqual(parseInline("5* a [b](c)"), [text("5 a b")]);
+});
+
+test("an address keeps the brackets it holds in pairs", () => {
+  assert.deepEqual(parseInline("[t](https://example.invalid/a_(b))"), [{ kind: "link", href: "https://example.invalid/a_(b)", children: [text("t")] }]);
+});
+
 test("a table pads short rows, keeps escaped backslashes before pipes, and ignores extra cells", () => {
   const [table] = parseArticleMarkdown("| A | B |\n| --- | --- |\n| 1 |\n| 2 | 3 | 4 |\n| a\\\\\\|b | end\\\\|");
   assert.deepEqual(table.rows, [

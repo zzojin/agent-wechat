@@ -1,4 +1,4 @@
-import { createElement, Fragment, type ReactNode, useMemo, useState } from "react";
+import { createContext, createElement, type FunctionComponent, Fragment, type ReactNode, useContext, useMemo, useState } from "react";
 import { type Block, type Inline, parseArticleMarkdown } from "./article-markdown.ts";
 import { t } from "./i18n.ts";
 import { Icon } from "./ui.tsx";
@@ -23,7 +23,20 @@ function el(tag: string, props: Record<string, unknown> | null, children: ReactN
 /** The dialog's own headings take the first levels, so the article's start below them. */
 const HEADINGS = ["h4", "h4", "h5", "h6", "h6", "h6"];
 
-function block(node: Block): ReactNode {
+export type CodeProps = { language: string; text: string };
+
+/** What draws a code block. An article shows its text alone; a chat message replaces this. */
+export const CodeView = createContext<FunctionComponent<CodeProps>>(({ text }) => (
+  <pre>
+    <code>{text}</code>
+  </pre>
+));
+
+function Code(props: CodeProps) {
+  return createElement(useContext(CodeView), props);
+}
+
+export function block(node: Block): ReactNode {
   switch (node.kind) {
     case "heading":
       return el(
@@ -40,17 +53,13 @@ function block(node: Block): ReactNode {
     case "rule":
       return <hr />;
     case "code":
-      return (
-        <pre>
-          <code>{node.text}</code>
-        </pre>
-      );
+      return <Code language={node.language} text={node.text} />;
     case "quote":
       return el("blockquote", null, node.children.map(block));
     case "list":
       return el(
         node.ordered ? "ol" : "ul",
-        null,
+        node.ordered ? { start: node.start } : null,
         node.items.map((item) => el("li", null, item.map(block))),
       );
     case "table": {
@@ -97,8 +106,9 @@ function inline(node: Inline, insideLink: boolean): ReactNode {
         node.children.map((child) => inline(child, insideLink)),
       );
     case "emphasis":
+    case "strike":
       return el(
-        "em",
+        node.kind === "strike" ? "del" : "em",
         null,
         node.children.map((child) => inline(child, insideLink)),
       );
