@@ -237,13 +237,17 @@ function build(list: Token[], from: number, to: number, depth: number, asWritten
     else if (token.kind === "close") add(top().nodes, token.raw);
     else if (token.kind === "stars") {
       let left = token.count;
-      // In `**推荐 5*酒店**` the last run closes the bold text, and the star inside it is text.
-      if (asWritten && token.closes && left === 2 && top().loose && frames[frames.length - 2].size === 2) {
-        const star = frames.pop();
-        add(top().nodes, "*");
-        append(top().nodes, star?.nodes ?? []);
+      let closes = token.closes;
+      // Two stars do not close one when either could be the other kind: `5*酒店，**含早餐**`. If
+      // bold text is open around it, as in `**推荐 5*酒店**`, they close that, and the one is text.
+      if (asWritten && left === 2 && top().size === 1 && (top().loose || token.opens)) {
+        if (closes && frames[frames.length - 2].size === 2) {
+          const star = frames.pop();
+          add(top().nodes, "*");
+          append(top().nodes, star?.nodes ?? []);
+        } else closes = false;
       }
-      while (token.closes && left > 0 && frames.length > 1 && top().size <= left) {
+      while (closes && left > 0 && frames.length > 1 && top().size <= left) {
         const done = frames.pop();
         if (!done) break;
         left -= done.size;
@@ -290,7 +294,7 @@ export function parseInline(source: string, asWritten = false): Inline[] {
 }
 
 const FENCE = /^(`{3,})([A-Za-z0-9+#-]*)$/;
-const HEADING = /^(#{1,6}) +(.*)$/;
+const HEADING = /^(#{1,6}) +([^\n]*)$/;
 const ITEM = /^(- |\d{1,9}\. )/;
 const DIVIDER = /^\|(?: *:?-+:? *\|)+$/;
 

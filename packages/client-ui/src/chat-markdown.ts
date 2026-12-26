@@ -4,9 +4,10 @@
 // text indented exactly to its item.
 import { cells, MAX_BLOCK_DEPTH } from "./article-markdown.ts";
 
-const FENCE = /^ *(?:(`{3,})([^`]*)|(~{3,}) *([A-Za-z0-9+#-]*))$/;
+/** A line of code marks followed by a bar is a table row about them, not a fence. */
+const FENCE = /^ *(?:(`{3,})(?! *\|)([^`]*)|(~{3,}) *([A-Za-z0-9+#-]*))$/;
 const RULE = /^ *(?:(?:\* *){3,}|(?:- *){3,}|(?:_ *){3,})$/;
-const ITEM = /^ *(?:[-*+]|(\d{1,9})[.)]) +(.*)$/;
+const ITEM = /^ *(?:[-*+]|(\d{1,9})[.)]) +([^\n]*)$/;
 const QUOTE = /^[ \t]*>/;
 const HEADING = /^ *#{1,6} /;
 /** A line of tildes alone, which closes a fence of tildes. */
@@ -128,9 +129,10 @@ function rewrite(source: string[], depth: number, budget: Budget): string[] {
       const block = fenced(lines, at, code[1] ?? code[3], indent);
       const info = (code[2] ?? code[4]).trim();
       const language = /^[A-Za-z0-9][A-Za-z0-9+#-]*(?=$|[\s:,{])/.exec(info)?.[0] ?? "";
-      // Other words after a fence, such as a file name, stay as a line above the code.
+      // Other words after a fence, such as a file name, stay as a line above the code. Escaped, as
+      // they are not Markdown: a bar would make them a row of the table before them.
       const words = info.slice(language.length).replace(/^[\s:,]+/, "");
-      const above = words ? [words] : [];
+      const above = words ? [words.replace(/[!-/:-@[-`{-~]/g, "\\$&")] : [];
       write([...above, block.ticks + language, ...block.code, block.ticks].map((text) => pad + text));
       at = block.end;
     } else if (RULE.test(line)) {

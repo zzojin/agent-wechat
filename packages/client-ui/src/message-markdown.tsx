@@ -1,7 +1,7 @@
-import { createElement, useMemo } from "react";
+import { useMemo } from "react";
 import { isClawBotChat, type NativeMessage } from "@agent-wechat/shared";
 import { type Block, ESCAPED_TILDE, type Inline, parseArticleMarkdown, webAddress } from "./article-markdown.ts";
-import { block, CodeView } from "./article-markdown-view.tsx";
+import { block, CodeView, el } from "./article-markdown-view.tsx";
 import { strictMarkdown } from "./chat-markdown.ts";
 import { emojiText } from "./emoji-text.ts";
 import { MessageCode } from "./message-code.tsx";
@@ -120,5 +120,5 @@ function chatBlock(node: Block): Block {
 /** A message drawn from its Markdown with the article reader's parser: no HTML from it is ever inserted. */
 export function MessageMarkdown({ text }: { text: string }) {
   const blocks = useMemo(() => parseArticleMarkdown(strictMarkdown(text), true).map(chatBlock), [text]);
-  return <CodeView value={MessageCode}>{createElement("div", { className: "message-markdown" }, ...blocks.map(block))}</CodeView>;
+  return <CodeView value={MessageCode}>{el("div", { className: "message-markdown" }, blocks.map(block))}</CodeView>;
 }

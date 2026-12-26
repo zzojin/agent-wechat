@@ -24,6 +24,7 @@ registerHooks({
 });
 const { MessageMarkdown, showsMarkdown } = await import("../src/message-markdown.tsx");
 const { MessageCode } = await import("../src/message-code.tsx");
+const { MessageReadingStore } = await import("../src/message-reading.ts");
 const { Message } = await import("../src/chat-message.tsx");
 const html = (text) => renderToStaticMarkup(createElement(MessageMarkdown, { text }));
 
@@ -60,6 +61,8 @@ test("struck text, also around other formatting, and single tildes that stay", (
   assert.match(html("a ~~b **c**~~ d"), /a <del>b <strong>c<\/strong><\/del> d/);
   for (const same of ["周一~周三，周五~周六", "哈哈~~~好的~~", "~~ a ~~", "left ~~open", "5* 酒店，4* 酒店", "选项[A](推荐)"])
     assert.equal(html(same), `<div class="message-markdown"><p>${same}</p></div>`);
+  assert.match(html("~~a ~~b~~ c"), /<del>a ~~b<\/del> c/);
+  assert.match(html("a ~~ b~~c~~"), /a ~~ b<del>c<\/del>/);
   assert.equal(html("\\~\\~a\\~\\~ ~~b~~"), '<div class="message-markdown"><p>~~a~~ <del>b</del></p></div>');
 });
 
@@ -108,15 +111,28 @@ test("a chat shows what a ClawBot answers as Markdown, and what you send as writ
   const connection = {
     avatars: { subscribeKey: () => () => {}, get: () => undefined },
     session: { subscribe: () => () => {}, snapshot: () => ({ capabilities: {} }) },
+    messageReading: new MessageReadingStore({}),
   };
   const draw = (direction) => {
-    const message = { id: "m", accountId: "a", threadId: "bot@weclaw", senderId: "bot@weclaw", direction, type: 1, body: "**hi**", createdAt: "1700000000" };
+    const message = {
+      id: "m",
+      accountId: "a",
+      threadId: "bot@weclaw",
+      senderId: "bot@weclaw",
+      direction,
+      type: 1,
+      body: "**hi**",
+      createdAt: "1700000000",
+      translation: { provider: "wechat", text: "你好", to: "zh_CN" },
+    };
     return act(async () => root.render(createElement(Message, { message, connection, name: (id) => id })));
   };
   await draw("incoming");
   assert.equal(shown(find(container, "STRONG")), "hi");
+  assert.match(shown(container), /你好/);
   await draw("outgoing");
-  assert.equal(find(container, "STRONG"), undefined);
+  // Not `equal`: a failure would print the node with the whole React tree behind it.
+  assert.ok(!find(container, "STRONG"), "your own text is not drawn as Markdown");
   assert.match(shown(container), /\*\*hi\*\*/);
   await act(async () => root.unmount());
 });
@@ -167,6 +183,9 @@ test("a long hostile message is drawn in linear time", () => {
     "[a](b".repeat(20_000),
     `${"*".repeat(30_000)}a${"*".repeat(30_000)}`,
     " *a\n".repeat(15_000),
+    // More pieces than a call can take as arguments.
+    "1\n".repeat(130_000),
+    `\`\`\`js\n${"1,".repeat(130_000)}\n\`\`\``,
   ]) {
     const start = performance.now();
     html(source);

@@ -1,5 +1,5 @@
 import { createElement, useEffect, useMemo, useState } from "react";
-import type { CodeProps } from "./article-markdown-view.tsx";
+import { type CodeProps, el } from "./article-markdown-view.tsx";
 import { codeParts } from "./code-colors.ts";
 import { t } from "./i18n.ts";
 import "./message-code.css";
@@ -34,7 +34,11 @@ export function MessageCode({ language, text }: CodeProps) {
         </button>
       </div>
       <pre>
-        {createElement("code", null, ...parts.map((part) => (part.kind ? createElement("span", { className: `code-${part.kind}` }, part.text) : part.text)))}
+        {el(
+          "code",
+          null,
+          parts.map((part) => (part.kind ? createElement("span", { className: `code-${part.kind}` }, part.text) : part.text)),
+        )}
       </pre>
     </div>
   );

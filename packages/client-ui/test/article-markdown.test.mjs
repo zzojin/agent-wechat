@@ -231,6 +231,18 @@ test("read as written, a mark that formats nothing stays", () => {
   // A star inside bold text that pairs with nothing does not break it.
   assert.deepEqual(parseInline("**推荐：5*酒店**", true), [strong(text("推荐：5*酒店"))]);
   assert.deepEqual(parseInline("**共 *5 间***", true), [strong(text("共 "), emphasis(text("5 间")))]);
+  // Two stars close one only when neither could be the other kind.
+  for (const [source, ...expected] of [
+    ["入住5*酒店，**含早餐**。", text("入住5*酒店，"), strong(text("含早餐")), text("。")],
+    ["5*酒店**推荐**", text("5*酒店"), strong(text("推荐"))],
+    ["5*酒店**", text("5*酒店**")],
+    ["*共**5间**好*", emphasis(text("共"), strong(text("5间")), text("好"))],
+    ["**a *b**c", strong(text("a *b")), text("c")],
+    ["*a *b**c**", text("*a *b"), strong(text("c"))],
+    ["**a *b** c*", text("**a "), emphasis(text("b")), text("* c*")],
+    ["**共 5*间***", strong(text("共 5"), emphasis(text("间")))],
+  ])
+    assert.deepEqual(parseInline(source, true), expected, source);
   // Two stars between digits are bold.
   assert.deepEqual(parseInline("1**2**3", true), [text("1"), strong(text("2")), text("3")]);
   assert.deepEqual(parseInline("[5* a](https://example.invalid/)", true), [{ kind: "link", href: "https://example.invalid/", children: [text("5* a")] }]);
@@ -249,6 +261,8 @@ test("read as written, a mark that formats nothing stays", () => {
   );
   // The daemon's converter escapes such marks, so in an article they are left over.
   assert.deepEqual(parseInline("5* a [b](c)"), [text("5 a b")]);
+  assert.deepEqual(parseInline("1*2*3"), [text("1"), emphasis(text("2")), text("3")]);
+  assert.deepEqual(parseInline("**a5*b** c"), [text("**a5"), emphasis(text("b")), text(" c")]);
 });
 
 test("emphasis past the limit stays as stars, so no text is too deep to draw", () => {
@@ -263,7 +277,7 @@ test("emphasis past the limit stays as stars, so no text is too deep to draw", (
   assert.equal(written(run).replaceAll("*", ""), "a");
   assert.equal(written(run).length, 10_001 - MAX_EMPHASIS_DEPTH * 4);
   assert.ok(depth(parseInline("*a ".repeat(2000), true)) <= 1);
-  assert.equal(written(parseInline("*a ".repeat(2000), true)), "*a ".repeat(2000));
+  assert.ok(written(parseInline("*a ".repeat(2000), true)) === "*a ".repeat(2000), "unclosed stars stay");
   // Articles too.
   const between = `a${"*".repeat(200)}b`;
   assert.equal(written(parseInline(between)), between);

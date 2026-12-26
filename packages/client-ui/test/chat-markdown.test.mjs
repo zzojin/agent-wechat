@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseArticleMarkdown } from "../src/article-markdown.ts";
+import { ESCAPED_TILDE, parseArticleMarkdown } from "../src/article-markdown.ts";
 import { MAX_TABLE_CELLS, strictMarkdown } from "../src/chat-markdown.ts";
 import { codeParts } from "../src/code-colors.ts";
 
@@ -19,7 +19,7 @@ test("lists nest whatever their markers and indents", () => {
 });
 
 test("code keeps its text, inside a list too", () => {
-  assert.equal(strictMarkdown("```js title=x\n* a\n***\n  ~~b~~\n```  "), "title=x\n```js\n* a\n***\n  ~~b~~\n```");
+  assert.equal(strictMarkdown("```js title=x\n* a\n***\n  ~~b~~\n```  "), "title\\=x\n```js\n* a\n***\n  ~~b~~\n```");
   assert.equal(strictMarkdown("- a\n    ```\n    x\n      y\n    ```"), "- a\n  ```\n  x\n    y\n  ```");
 });
 
@@ -34,8 +34,17 @@ test("code keeps its tabs, and tildes fence it too", () => {
     { kind: "paragraph", children: [{ kind: "text", text: "after" }] },
   ]);
   assert.equal(strictMarkdown("```示例\nx\n```"), "示例\n```\nx\n```");
-  assert.equal(strictMarkdown("- ```index.html\n  x\n  ```"), "- index.html\n  ```\n  x\n  ```");
-  assert.equal(strictMarkdown("```ts:src/a.ts\nx\n```"), "src/a.ts\n```ts\nx\n```");
+  assert.equal(strictMarkdown("- ```index.html\n  x\n  ```"), "- index\\.html\n  ```\n  x\n  ```");
+  assert.equal(strictMarkdown("```ts:src/a.ts\nx\n```"), "src\\/a\\.ts\n```ts\nx\n```");
+  assert.equal(strictMarkdown("```# a\nx\n```"), "\\# a\n```\nx\n```");
+  assert.equal(strictMarkdown("```js a`b\nx"), "```js a`b\nx");
+  // They are text, whatever they start with.
+  for (const words of ["# 安装", "- demo", "---", "1. a", "~~x~~", "a|b"]) {
+    const [label, code] = parseArticleMarkdown(strictMarkdown(`\`\`\`js ${words}\nx\n\`\`\``), true);
+    assert.equal(label.kind, "paragraph", words);
+    assert.equal(label.children[0].text.replaceAll(ESCAPED_TILDE, "~"), words);
+    assert.deepEqual(code, { kind: "code", language: "js", text: "x" });
+  }
   // A shorter fence inside is code, and a line that only has tildes in it closes nothing.
   assert.equal(strictMarkdown("````\n```\nx\n```\n````\ny"), "````\n```\nx\n```\n````\ny");
   // Tildes that nothing closes are decoration.
@@ -86,14 +95,21 @@ test("a table is read however its bars are written", () => {
   assert.equal(strictMarkdown(`${strict}\n## c | d`), `${strict}\n## c | d`);
   assert.equal(strictMarkdown(`${strict}\n* c | d`), `${strict}\n- c | d`);
   assert.equal(strictMarkdown(`${strict}\n> c | d`), `${strict}\n> c | d`);
-  assert.equal(strictMarkdown(`${strict}\n\`\`\`a|b\nx\n\`\`\`\ny`), `${strict}\na|b\n\`\`\`\nx\n\`\`\`\ny`);
+  assert.equal(strictMarkdown(`${strict}\n\`\`\`a|b\nx\n\`\`\`\ny`), `${strict}\na\\|b\n\`\`\`\nx\n\`\`\`\ny`);
+  assert.equal(strictMarkdown(`${strict}\n\`\`\` | c\n3 | 4`), `${strict}\n| \`\`\` | c |\n| 3 | 4 |`);
   assert.equal(strictMarkdown("a | b\n- | -\n1 | 2 \\|"), "| a | b |\n| --- | --- |\n| 1 | 2 \\| |");
   for (const same of ["a | b\n|", "a | b\n---", "a | b\n--- | c", "a | b", "| a | b |\n| 1 | 2 |"]) assert.equal(strictMarkdown(same), same);
 });
 
 test("a table that one wide row would blow up is shown as written", () => {
-  const source = `|a|\n|-|\n${"|".repeat(2000)}\n${"|\n".repeat(1000)}`.trimEnd();
-  assert.deepEqual(parseArticleMarkdown(strictMarkdown(source)), [{ kind: "code", language: "", text: source }]);
+  const source = `|a|\n|-|\n${"|".repeat(1000)}\n${"|\n".repeat(200)}`.trimEnd();
+  const drawn = parseArticleMarkdown(strictMarkdown(source));
+  assert.deepEqual(
+    drawn.map((node) => node.kind),
+    ["code"],
+  );
+  // Not `equal`: a failure would compare thousands of characters one by one.
+  assert.ok(drawn[0].text === source, "the table's source is all there");
   // The limit counts every cell of a message, head included, and tables inside quotes too.
   const sized = (cells) => `| a |\n| --- |${"\n| 1 |".repeat(cells - 1)}`;
   const kinds = (text) => parseArticleMarkdown(strictMarkdown(text)).map((node) => (node.kind === "quote" ? node.children[0].kind : node.kind));
@@ -157,11 +173,14 @@ test("long hostile input is read in linear time", () => {
     " *a\n",
     "*a ",
     "a* ",
+    // One long line, ended by a character that `.` does not match.
+    `- ${" ".repeat(120_000)}\u2028`,
+    `# ${" ".repeat(120_000)}\u2028`,
   ]) {
-    const text = source.repeat(60_000);
+    const text = source.length > 100 ? source : source.repeat(60_000);
     const start = performance.now();
     parseArticleMarkdown(strictMarkdown(text), true);
     codeParts(text, "js");
-    assert.ok(performance.now() - start < 2000, JSON.stringify(source));
+    assert.ok(performance.now() - start < 2000, JSON.stringify(source.slice(0, 20)));
   }
 });
