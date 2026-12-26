@@ -1,0 +1,8 @@
+.chat-folder-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}

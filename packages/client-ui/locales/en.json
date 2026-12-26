@@ -60,6 +60,10 @@
     "video": "Video",
     "videoPreviewUnavailable": "Video preview unavailable."
   },
+  "chatFolders": {
+    "notices": "Service Notifications",
+    "noNotices": "No service notifications yet."
+  },
   "composerAttachments": {
     "byteCount": "{{value}} bytes",
     "chooseFileAttach": "Choose a file to attach.",

@@ -1,0 +1,70 @@
+/* Service Notifications: every sender's cards in one timeline. */
+.service-notices {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* The timeline keeps its own reading place; WebKit has no scroll anchoring. */
+  overflow-anchor: none;
+  padding: 18px 20px 28px;
+}
+.service-notices-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 440px;
+  min-height: 100%;
+  margin: 0 auto;
+  justify-content: flex-end;
+}
+.service-notice-time {
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+.service-notice-card {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.service-notice-sender {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+.service-notice-sender .avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 9px;
+}
+.service-notice-card .bubble {
+  width: 100%;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+/* The card's own sender line and "notification" label repeat what the timeline already says. */
+.service-notice-card .summary-template .summary-card-head,
+.service-notice-card .summary-template .summary-card-foot > span,
+.service-notice-card .summary-template .summary-card-foot:not(:has(a)) {
+  display: none;
+}
+.service-notice-text {
+  margin: 0;
+  padding: 12px 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.service-notices-state {
+  margin: auto;
+  text-align: center;
+  color: var(--muted);
+}

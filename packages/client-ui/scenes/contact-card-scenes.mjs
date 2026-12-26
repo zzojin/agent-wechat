@@ -516,6 +516,7 @@ export const contactCardScenes = [
       const card = page.getByRole("dialog", { name: "Contact details" });
 
       // Clicking an unfollowed Official Account's avatar shows the follow note and hides Add contact.
+      await row(page, "Official").click();
       await row(page, "City Library").click();
       await expect(conversation.getByText("New events this weekend")).toBeVisible();
       await conversation.getByRole("button", { name: "Open contact card for City Library", exact: true }).click();
@@ -540,6 +541,7 @@ export const contactCardScenes = [
       await expect(card).toHaveCount(0);
 
       // Return to Mei Chen's DM: outgoing avatar stays non-clickable; incoming avatar opens her friend card.
+      await page.getByRole("complementary").getByRole("button", { name: "Back to chats", exact: true }).click();
       await row(page, "Mei Chen").click();
       await expect(conversation.getByText("Are we still on for lunch tomorrow?")).toBeVisible();
       await expect(conversation.getByRole("button", { name: "Open contact card for You", exact: true })).toHaveCount(0);

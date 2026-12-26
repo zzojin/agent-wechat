@@ -11,6 +11,7 @@ export type RouteName =
   | "login"
   | "chats"
   | "minimized-chats"
+  | "chat-folder"
   | "chat"
   | "message"
   | "media"
@@ -37,6 +38,7 @@ export type Route =
   | { name: "login"; server: string; account: string }
   | { name: "chats"; server: string; account: string }
   | { name: "minimized-chats"; server: string; account: string }
+  | { name: "chat-folder"; server: string; account: string; folder: string }
   | { name: "chat"; server: string; account: string; thread: string }
   | { name: "message"; server: string; account: string; thread: string; message: string }
   | { name: "media"; server: string; account: string; thread: string; message: string }
@@ -106,6 +108,11 @@ export const routeTable: readonly RouteEntry[] = [
     pattern: "/{server}/{account}/minimized",
     name: "minimized-chats",
     description: "Folded chats inside Minimized Groups for one account.",
+  },
+  {
+    pattern: "/{server}/{account}/folders/{folder}",
+    name: "chat-folder",
+    description: "The accounts in the `official` or `service` folder, or the `notices` timeline.",
   },
   {
     pattern: "/{server}/{account}/chats/{thread}",

@@ -10,6 +10,7 @@ import { ChatsRail, ChatsSidebar } from "./chat-sidebar.tsx";
 import { conversationCategory, conversationUnreadCounts, savedConversationCategories } from "./conversation-filters.ts";
 import { useConversationVisible, useSeenConversation } from "./conversation-visibility.ts";
 import { minimizedThreads } from "./minimized-groups.ts";
+import { routeChatFolder } from "./chat-folders/use-sidebar-folder.ts";
 import { useMinimizedSidebar } from "./use-minimized-sidebar.ts";
 import { useTypingIndicator } from "./use-typing-indicator.ts";
 import { useThreadPinPreview } from "./thread-pinning.tsx";
@@ -647,9 +648,11 @@ function Chats({
             : view.name === "official-accounts" || view.name === "official-account"
               ? "official-accounts"
               : "chats";
+  const noticesOpen = routeChatFolder(view) === "notices";
   const callSplitActive =
     callStageOpen &&
     callSplitChat &&
+    !noticesOpen &&
     view.name !== "friend-requests" &&
     view.name !== "contact-labels" &&
     section !== "favorites" &&
@@ -695,6 +698,7 @@ function Chats({
   const routeThread = "thread" in view ? view.thread : null;
   const mobile =
     routeThread !== null ||
+    noticesOpen ||
     view.name === "friend-requests" ||
     view.name === "contact-labels" ||
     view.name === "favorite" ||
@@ -704,7 +708,7 @@ function Chats({
     section === "moments" ||
     section === "me";
   const conversationVisible = useConversationVisible({
-    inChatsSection: section === "chats",
+    inChatsSection: section === "chats" && !noticesOpen,
     mobileConversationOpen: mobile,
     callStageOpen,
     callSplitActive,
@@ -1070,6 +1074,7 @@ function Chats({
     if (!callSplitActive && callTargetThreadId) {
       if (
         state.selected !== callTargetThreadId ||
+        noticesOpen ||
         view.name === "friend-requests" ||
         view.name === "contact-labels" ||
         section === "favorites" ||
@@ -1212,6 +1217,7 @@ function Chats({
             simulator={simulator}
             here={here}
             listRoute={listRoute}
+            listFiltered={categories.length > 0}
             chatRoute={chatRoute}
             route={route}
             view={view}

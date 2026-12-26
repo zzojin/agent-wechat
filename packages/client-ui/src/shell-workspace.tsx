@@ -1,3 +1,5 @@
+import { chatListRoute, routeChatFolder } from "./chat-folders/use-sidebar-folder.ts";
+import { ServiceNoticesWorkspace } from "./chat-folders/service-notices.tsx";
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from "react";
 import type { NativeThread, QuoteSendReference } from "@agent-wechat/shared";
 import type { AttachmentDraft } from "./attachment-drafts.ts";
@@ -64,6 +66,8 @@ export type ShellWorkspaceProps = {
   shownNotice: string;
   dismissNotice: () => void;
   fallBack: (text: string | null, to: Route) => void;
+  /** Whether a category filter is on in the chat list. */
+  listFiltered: boolean;
   switchAccount: (replace?: boolean) => void;
   requests: ReturnType<typeof useContactRequests>;
   setRequestSelection: (selection: RequestSelection | null) => void;
@@ -155,6 +159,7 @@ export function ShellWorkspace(props: ShellWorkspaceProps) {
     shownNotice,
     dismissNotice,
     fallBack,
+    listFiltered,
     switchAccount,
     requests,
     setRequestSelection,
@@ -283,6 +288,12 @@ export function ShellWorkspace(props: ShellWorkspaceProps) {
     );
   }
 
+  if (routeChatFolder(view) === "notices" && state.account) {
+    return (
+      <ServiceNoticesWorkspace key={state.account} connection={connection} account={state.account} threads={state.threads} name={name} listRoute={listRoute} />
+    );
+  }
+
   const activeRouteMessage = routeMessageTarget(route, view, state);
 
   return (
@@ -292,7 +303,7 @@ export function ShellWorkspace(props: ShellWorkspaceProps) {
         state={state}
         account={account}
         here={here}
-        listRoute={listRoute}
+        listRoute={chatListRoute(selectedThread, here, listRoute, listFiltered)}
         chatRoute={chatRoute}
         view={view}
         details={details}

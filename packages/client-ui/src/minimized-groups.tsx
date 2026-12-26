@@ -36,18 +36,29 @@ export function MinimizedGroupsRow({
   );
 }
 
-export function MinimizedGroupsHeader({ count, onBack }: { count: number; onBack: () => void }) {
+/** The header of a list opened from a chat list row: Minimized Groups, or a chat folder named by `title`. */
+export function MinimizedGroupsHeader({
+  count,
+  onBack,
+  title = t("threadFold.minimizedGroups"),
+  countLabel = t("threadFold.minimizedCount", { count }),
+}: {
+  count: number;
+  onBack: () => void;
+  title?: string;
+  countLabel?: string;
+}) {
   return (
     <div className="minimized-sidebar-head">
       <div className="minimized-sidebar-bar">
         <Button icon="back" label={t("threadFold.backToChats")} onClick={onBack} />
-        <h1 className="minimized-sidebar-title">{t("threadFold.minimizedGroups")}</h1>
+        <h1 className="minimized-sidebar-title">{title}</h1>
         {count > 0 && (
           <>
-            <span className="minimized-sidebar-count" aria-hidden="true" title={t("threadFold.minimizedCount", { count })}>
+            <span className="minimized-sidebar-count" aria-hidden="true" title={countLabel}>
               {count}
             </span>
-            <span className="sr-only">{t("threadFold.minimizedCount", { count })}</span>
+            <span className="sr-only">{countLabel}</span>
           </>
         )}
       </div>

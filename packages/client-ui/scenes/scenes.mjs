@@ -323,6 +323,7 @@ export const scenes = [
             accountId: ACCOUNT.id,
             displayName,
             unreadCount,
+            muted: false,
             kind: "direct",
             readStateVersion: "0",
             history: null,
@@ -334,7 +335,7 @@ export const scenes = [
       });
     },
     ready: async ({ page, expect }) => {
-      for (const name of ["Mei Chen", "Daniel Park", "Weekend trip", "City Library", "Metro Alerts"]) await expect(row(page, name)).toBeVisible();
+      for (const name of ["Mei Chen", "Daniel Park", "Weekend trip", "Official", "Service"]) await expect(row(page, name)).toBeVisible();
     },
     actions: async ({ page, expect }) => {
       const bar = page.getByRole("group", { name: "Conversation categories" });
@@ -368,12 +369,12 @@ export const scenes = [
       await all.click();
       await expect(dm).toHaveAttribute("aria-pressed", "false");
       await expect(group).toHaveAttribute("aria-pressed", "false");
-      await expect(library).toBeVisible();
+      await expect(row(page, "Official")).toBeVisible();
       await group.click();
       await group.click();
       await expect(all).toHaveAttribute("aria-pressed", "true");
-      await expect(library).toBeVisible();
-      await expect(metro).toBeVisible();
+      await expect(row(page, "Official")).toBeVisible();
+      await expect(row(page, "Service")).toBeVisible();
 
       const scroller = bar.locator(".filter-scroller");
       const right = bar.getByRole("button", { name: "Scroll categories right" });

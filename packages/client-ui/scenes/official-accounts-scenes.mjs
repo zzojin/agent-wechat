@@ -156,4 +156,49 @@ export const officialAccountsScenes = [
       await expect(page.getByText("No followed Official Accounts saved yet.")).toHaveCount(0);
     },
   },
+  {
+    name: "chat-folder-rows",
+    route: "chats",
+    description: "The chat list with followed accounts collapsed into Official Accounts and Service Accounts rows.",
+    viewports: ["desktop"],
+    setup: officialAccountsWorld,
+    target: () => ({ account: ACCOUNT.id }),
+    ready: async ({ page, expect }) => {
+      await expect(page.locator('[data-chat-folder="official"]')).toContainText("Harbour Hiking Club");
+      await expect(page.locator(`.chat-list [data-thread-id="${HARBOUR_ID}"]`)).toHaveCount(0);
+    },
+  },
+  {
+    name: "chat-folder-official",
+    route: "chat-folder",
+    description: "The Official Accounts folder listing its followed accounts, with a back header.",
+    viewports: ["desktop", "narrow"],
+    setup: officialAccountsWorld,
+    target: () => ({ account: ACCOUNT.id, folder: "official" }),
+    ready: async ({ page, expect }) => {
+      await expect(page.getByRole("heading", { name: "Official", exact: true })).toBeVisible();
+      await expect(page.locator(`[data-thread-id="${HARBOUR_ID}"]`)).toBeVisible();
+    },
+  },
+  {
+    name: "service-notices-timeline",
+    route: "chat-folder",
+    description: "The Service Notifications timeline with a card from an account that isn't followed.",
+    viewports: ["desktop", "narrow"],
+    setup: officialAccountsWorld,
+    // The simulator only sends from followed accounts, so report this one the way the hub does after an unfollow.
+    prepare: ({ page }) =>
+      page.route(/\/v1\/accounts\/[^/]+\/threads(\/[^/]+)?(\?|$)/, async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        for (const thread of body.items ?? [body]) if (thread.id === TRANSIT_ID) Object.assign(thread, { muted: null, pinned: null });
+        await route.fulfill({ response, json: body });
+      }),
+    target: () => ({ account: ACCOUNT.id, folder: "notices" }),
+    ready: async ({ page, expect }) => {
+      await expect(page.getByRole("heading", { name: "Service Notifications", exact: true })).toBeVisible();
+      await expect(page.locator(".service-notice-card")).toHaveCount(1);
+      await expect(page.getByText("Central to North Pier")).toBeVisible();
+    },
+  },
 ];

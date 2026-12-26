@@ -26,7 +26,8 @@ export function useMinimizedSidebar({
     const scopeChanged = lastScope.current.account !== account || lastScope.current.connection !== connection;
     lastScope.current = { account, connection };
     if (view.name === "minimized-chats") setMinimizedSidebar(true);
-    else if (scopeChanged || view.name === "chats" || view.name === "contacts" || view.name === "friend-requests") setMinimizedSidebar(false);
+    else if (scopeChanged || view.name === "chats" || view.name === "chat-folder" || view.name === "contacts" || view.name === "friend-requests")
+      setMinimizedSidebar(false);
   }, [account, connection, view.name]);
 
   const showMinimized = section === "chats" && (view.name === "minimized-chats" || minimizedSidebar);

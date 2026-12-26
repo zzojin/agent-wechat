@@ -15,6 +15,7 @@ route /{server}/{account}/contacts/requests | params server, account | Incoming 
 route /{server}/{account}/favorites | params server, account | Saved favorites and tags for one account.
 route /{server}/{account}/favorites/new | params server, account | The editor for creating a new favorite note or text snippet.
 route /{server}/{account}/favorites/{favorite} | params server, account, favorite | One saved favorite with its details and tags.
+route /{server}/{account}/folders/{folder} | params server, account, folder | The accounts in the `official` or `service` folder, or the `notices` timeline.
 route /{server}/{account}/login | params server, account | Sign in to one account with a QR code.
 route /{server}/{account}/me | params server, account | The account's personal profile, avatar, Moments cover, personal QR code and own Moments.
 route /{server}/{account}/minimized | params server, account | Folded chats inside Minimized Groups for one account.

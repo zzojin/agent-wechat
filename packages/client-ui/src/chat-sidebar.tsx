@@ -9,6 +9,9 @@ import { t } from "./i18n.ts";
 import type { LocalHubStatus } from "./desktop.ts";
 import type { Connection } from "./connection.ts";
 import { RemindersHeaderButton } from "./message-reminders.tsx";
+import { type ChatFolderId, chatFolderThreads, noticeSenderName, withChatFolders } from "./chat-folders/chat-folders.ts";
+import { chatFolderName, ChatFolderRow } from "./chat-folders/chat-folder-row.tsx";
+import { routeChatFolder, useSidebarFolder } from "./chat-folders/use-sidebar-folder.ts";
 import { buildChatSidebarItems } from "./minimized-groups.ts";
 import { MinimizedGroupsEmpty, MinimizedGroupsHeader, MinimizedGroupsRow } from "./minimized-groups.tsx";
 import type { OmniScope } from "./omni-search/omni-search-types.ts";
@@ -17,7 +20,7 @@ import { PullToRefreshIndicator, usePullToRefresh } from "./pull-to-refresh.tsx"
 import { readableError, type Account, type SessionState } from "./session.ts";
 import { Button, Icon } from "./ui.tsx";
 import { HubAvatar } from "./avatars.tsx";
-import { router } from "./router.ts";
+import { router, useRoute } from "./router.ts";
 import type { Route, ViewRoute } from "./routes.ts";
 import type { CallControllerState } from "./calls/call-controller.ts";
 import { formatNoticeBadgeCount } from "./moments/moment-notices-store.ts";
@@ -246,7 +249,16 @@ export function ChatsSidebar({
     onRefresh: handleRefreshChats,
   });
 
-  const sidebarItems = section === "chats" && !minimized ? buildChatSidebarItems(threads) : [];
+  // Folders tidy the unfiltered list; a category filter shows its accounts directly.
+  const filtered = categories.length > 0;
+  const route = useRoute();
+  const sidebarFolder = useSidebarFolder(state.threads, route);
+  const folder = section === "chats" && !minimized && !filtered ? sidebarFolder : null;
+  const noticesOpen = routeChatFolder(route) === "notices";
+  const selectedId = noticesOpen ? null : state.selected;
+  const listItems = section === "chats" && !minimized ? buildChatSidebarItems(folder ? chatFolderThreads(threads, folder) : threads) : [];
+  const sidebarItems = filtered || folder ? listItems : withChatFolders(listItems);
+  const openFolder = (id: ChatFolderId) => router.push({ name: "chat-folder", ...here, folder: id });
   const firstPinned = sidebarItems.find((item) => item.kind === "thread" && item.thread.pinned === true);
   const firstPinnedId = firstPinned?.kind === "thread" ? firstPinned.thread.id : undefined;
 
@@ -254,6 +266,13 @@ export function ChatsSidebar({
     <aside className="sidebar">
       {section === "chats" && minimized ? (
         <MinimizedGroupsHeader count={foldedThreads.length} onBack={closeMinimized} />
+      ) : folder ? (
+        <MinimizedGroupsHeader
+          title={chatFolderName(folder)}
+          count={sidebarItems.length}
+          countLabel={String(sidebarItems.length)}
+          onBack={() => router.up({ name: "chats", ...here })}
+        />
       ) : (
         <div className="side-head">
           <div className="eyebrow">{account?.alias || "AgentWechat"}</div>
@@ -337,6 +356,19 @@ export function ChatsSidebar({
                     <MinimizedGroupsRow key="__minimized_groups__" entry={item} latestName={name(item.latest.id)} divider={prevPinned} onOpen={openMinimized} />
                   );
                 }
+                if (item.kind === "folder") {
+                  const holdsSelected = item.threads.some((thread) => thread.id === selectedId);
+                  return (
+                    <ChatFolderRow
+                      key={`__folder_${item.folder}__`}
+                      entry={item}
+                      latestName={noticeSenderName(item.latest, name(item.latest.id))}
+                      selected={item.folder === "notices" ? noticesOpen || holdsSelected : holdsSelected}
+                      divider={prevPinned}
+                      onOpen={() => openFolder(item.folder)}
+                    />
+                  );
+                }
                 const thread = item.thread;
                 return (
                   <ConversationRow
@@ -345,7 +377,7 @@ export function ChatsSidebar({
                     account={state.account!}
                     thread={thread}
                     name={name(thread.id)}
-                    selected={state.selected === thread.id}
+                    selected={selectedId === thread.id}
                     select={() => select(thread.id)}
                     heading={thread.id === firstPinnedId}
                     divider={prevPinned && thread.pinned !== true}

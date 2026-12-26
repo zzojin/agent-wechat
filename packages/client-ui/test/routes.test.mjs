@@ -8,6 +8,7 @@ const samples = {
   login: { server: "hub-1", account: "account-1" },
   chats: { server: "hub-1", account: "account-1" },
   "minimized-chats": { server: "hub-1", account: "account-1" },
+  "chat-folder": { server: "hub-1", account: "account-1", folder: "official" },
   chat: { server: "hub-1", account: "account-1", thread: "wxid_peer" },
   message: { server: "hub-1", account: "account-1", thread: "123@chatroom", message: "msg_9" },
   media: { server: "hub-1", account: "account-1", thread: "123@chatroom", message: "msg_9" },
@@ -158,6 +159,7 @@ test("route kinds separate account routes, signed-in routes and full views", () 
   for (const name of [
     "chats",
     "minimized-chats",
+    "chat-folder",
     "chat",
     "message",
     "media",

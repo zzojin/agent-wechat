@@ -1,0 +1,17 @@
+/* Brand colours only. Size and corners come from the shared `.avatar` tile. */
+.avatar.chat-folder-icon {
+  color: #fff;
+}
+.avatar.chat-folder-icon svg {
+  width: 100%;
+  height: 100%;
+}
+.avatar.chat-folder-icon.is-official {
+  background: #1485ee;
+}
+.avatar.chat-folder-icon.is-service {
+  background: #10aeff;
+}
+.avatar.chat-folder-icon.is-notices {
+  background: #f5862d;
+}
