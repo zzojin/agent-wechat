@@ -32,6 +32,8 @@ export type Block =
 export const MAX_BLOCK_DEPTH = 12;
 /** Links nested deeper than this keep their text and lose the link. */
 export const MAX_INLINE_DEPTH = 6;
+/** Stars that would open emphasis nested deeper than this stay stars. */
+export const MAX_EMPHASIS_DEPTH = 50;
 
 const WECHAT_ARTICLE_IMAGE_HOSTS = new Set(["mmbiz.qpic.cn", "mmbiz.qlogo.cn"]);
 
@@ -205,7 +207,8 @@ function plain(list: Token[], from: number, to: number): string {
   return text;
 }
 
-type Frame = { size: number; nodes: Inline[] };
+/** An open emphasis. `loose` when its star could also have closed one, as in `5*酒店`. */
+type Frame = { size: number; loose: boolean; nodes: Inline[] };
 
 function add(nodes: Inline[], text: string) {
   if (!text) return;
@@ -224,7 +227,7 @@ function append(nodes: Inline[], more: Inline[]) {
 function build(list: Token[], from: number, to: number, depth: number, asWritten: boolean): Inline[] {
   // The first frame is the result; each later one is an emphasis still open.
   const result: Inline[] = [];
-  const frames: Frame[] = [{ size: 0, nodes: result }];
+  const frames: Frame[] = [{ size: 0, loose: false, nodes: result }];
   const top = () => frames[frames.length - 1];
   for (let index = from; index < to; index += 1) {
     const token = list[index];
@@ -234,20 +237,26 @@ function build(list: Token[], from: number, to: number, depth: number, asWritten
     else if (token.kind === "close") add(top().nodes, token.raw);
     else if (token.kind === "stars") {
       let left = token.count;
+      // In `**推荐 5*酒店**` the last run closes the bold text, and the star inside it is text.
+      if (asWritten && token.closes && left === 2 && top().loose && frames[frames.length - 2].size === 2) {
+        const star = frames.pop();
+        add(top().nodes, "*");
+        append(top().nodes, star?.nodes ?? []);
+      }
       while (token.closes && left > 0 && frames.length > 1 && top().size <= left) {
         const done = frames.pop();
         if (!done) break;
         left -= done.size;
         top().nodes.push({ kind: done.size === 2 ? "strong" : "emphasis", children: done.nodes });
       }
-      while (token.opens && left > 0) {
+      while (token.opens && left > 0 && frames.length <= MAX_EMPHASIS_DEPTH) {
         const size = left >= 2 ? 2 : 1;
-        frames.push({ size, nodes: [] });
+        frames.push({ size, loose: token.closes && token.count === 1, nodes: [] });
         left -= size;
       }
       // The converter escapes every star that is text, so a run beside text that pairs with
       // nothing is what an empty bold element left behind. Stars standing alone stay.
-      if (!token.opens && (asWritten || !token.closes)) add(top().nodes, "*".repeat(left));
+      if (token.opens || asWritten || !token.closes) add(top().nodes, "*".repeat(left));
     } else if (token.end < 0) add(top().nodes, token.image ? "![" : "[");
     else {
       const close = list[token.end];
@@ -267,9 +276,9 @@ function build(list: Token[], from: number, to: number, depth: number, asWritten
     }
   }
   // An emphasis that never closed is its marker and its content as written.
-  for (let open = frames.pop(); open && frames.length > 0; open = frames.pop()) {
-    add(top().nodes, "*".repeat(open.size));
-    append(top().nodes, open.nodes);
+  for (const open of frames.slice(1)) {
+    add(result, "*".repeat(open.size));
+    append(result, open.nodes);
   }
   return result;
 }

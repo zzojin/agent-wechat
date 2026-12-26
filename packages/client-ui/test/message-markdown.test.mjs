@@ -40,6 +40,7 @@ test("a message never loads a picture or inserts HTML", () => {
   const out = html('![map](https://example.invalid/map.png)\n\n<img src=x onerror="alert(1)"> [x](javascript:alert)');
   assert.ok(!out.includes("<img"));
   assert.match(out, /<a href="https:\/\/example.invalid\/map.png"[^>]*>map<\/a>/);
+  assert.match(html("![](https://example.invalid/map.png)"), />https:\/\/example.invalid\/map.png<\/a>/);
   assert.ok(!out.includes('href="javascript:'));
   assert.ok(out.includes("[x](javascript:alert)"));
 });
@@ -70,6 +71,7 @@ test("an address in running text is a link that ends with the address", () => {
   for (const [source, expected] of [
     ["https://example.com/x(官网)", `${x}(官网)`],
     ["https://example.com/x).", `${x}).`],
+    ["https://example.com/x)(官网)", `${x})(官网)`],
     ["(见 https://example.com/a_(b))", `(见 ${wiki})`],
     ["[参考 https://example.com/x]", `[参考 ${x}]`],
     ["https://example.com/x—详情", `${x}—详情`],
@@ -163,6 +165,8 @@ test("a long hostile message is drawn in linear time", () => {
     "https://a.b/(".repeat(10_000),
     "~~a".repeat(20_000),
     "[a](b".repeat(20_000),
+    `${"*".repeat(30_000)}a${"*".repeat(30_000)}`,
+    " *a\n".repeat(15_000),
   ]) {
     const start = performance.now();
     html(source);

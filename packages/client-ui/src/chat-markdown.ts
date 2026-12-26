@@ -11,8 +11,8 @@ const QUOTE = /^[ \t]*>/;
 const HEADING = /^ *#{1,6} /;
 /** A line of tildes alone, which closes a fence of tildes. */
 const TILDES = /^\s*~{3,}\s*$/;
-/** A table with more cells than this is shown as written: one wide row would make every row as wide. */
-const MAX_TABLE_CELLS = 2000;
+/** Tables past this many cells in one message are shown as written: one wide row makes every row as wide. */
+export const MAX_TABLE_CELLS = 5000;
 
 /** An open list item: where its marker was, where its text is written now, and its number as written and as shown. */
 type Item = { from: number; body: number; written: number | null; shown: number };
@@ -43,7 +43,8 @@ function isDivider(line: string | undefined): boolean {
   return found.length > 0 && found.every((cell) => /^:?-+:?$/.test(cell));
 }
 
-const isRow = (line: string | undefined) => !!line?.includes("|") && !ITEM.test(line) && !QUOTE.test(line) && !HEADING.test(line);
+const isRow = (line: string | undefined) =>
+  !!line?.includes("|") && !ITEM.test(line) && !QUOTE.test(line) && !HEADING.test(line) && !FENCE.test(line.trimEnd());
 
 /** The code after the fence at `at`, up to a closing one or the end, and the line it ends at. */
 function fenced(lines: string[], at: number, mark: string, indent: number) {
@@ -60,8 +61,18 @@ function fenced(lines: string[], at: number, mark: string, indent: number) {
   return { code, ticks: "`".repeat(longest + 1), end };
 }
 
+/** For each line, how many tildes the longest line of tildes after it has. */
+function tildesAfter(lines: string[]): number[] {
+  const longest = lines.map(() => 0);
+  for (let at = lines.length - 1; at > 0; at -= 1) longest[at - 1] = Math.max(longest[at], TILDES.test(lines[at]) ? lines[at].trim().length : 0);
+  return longest;
+}
+
+/** What is left of the cells a message may draw. */
+type Budget = { cells: number };
+
 /** The table whose head is at `at`, and its last line. */
-function table(lines: string[], at: number) {
+function table(lines: string[], at: number, budget: Budget) {
   const head = row(lines[at]);
   const rows: string[] = [];
   let end = at + 1;
@@ -69,13 +80,15 @@ function table(lines: string[], at: number) {
   // The parser drops the cells a row has beyond the head, so the head is made as wide as the widest row.
   const named = cells(head).length;
   const width = rows.reduce((most, text) => Math.max(most, cells(text).length), named);
-  if (rows.length * width > MAX_TABLE_CELLS) return { text: ["```", ...lines.slice(at, end + 1), "```"], end };
+  const size = (rows.length + 1) * width;
+  if (size > budget.cells) return { text: ["```", ...lines.slice(at, end + 1), "```"], end };
+  budget.cells -= size;
   return { text: [head + " |".repeat(width - named), `|${" --- |".repeat(width)}`, ...rows], end };
 }
 
-function rewrite(source: string[], depth: number): string[] {
+function rewrite(source: string[], depth: number, budget: Budget): string[] {
   const lines = [...source];
-  const lastTildes = lines.reduce((last, line, at) => (TILDES.test(line) ? at : last), -1);
+  const closing = tildesAfter(lines);
   const out: string[] = [];
   let open: Item[] = [];
   /** Markers whose text comes next: it is read as a line of its own, as it may start code or a table. */
@@ -104,19 +117,20 @@ function rewrite(source: string[], depth: number): string[] {
       for (; at < lines.length && QUOTE.test(lines[at]); at += 1) quoted.push(lines[at].replace(/^[ \t]*> ?/, ""));
       at -= 1;
       const pad = place(indent);
-      write(rewrite(quoted, depth + 1).map((text) => `${pad}> ${text}`));
+      write(rewrite(quoted, depth + 1, budget).map((text) => `${pad}> ${text}`));
       continue;
     }
     const code = FENCE.exec(line.trimEnd());
     const item = ITEM.exec(line);
     // Tildes that nothing closes are decoration, as in 哈哈~~~, and not the start of code.
-    if (code && (code[1] || at < lastTildes)) {
+    if (code && (code[1] || code[3].length <= closing[at])) {
       const pad = place(indent);
       const block = fenced(lines, at, code[1] ?? code[3], indent);
       const info = (code[2] ?? code[4]).trim();
-      const language = /^[A-Za-z0-9+#-]+(?=$|[\s:,{])/.exec(info)?.[0] ?? "";
-      // Words after a fence that name no language, such as a file name, stay as a line above the code.
-      const above = info && !language ? [info] : [];
+      const language = /^[A-Za-z0-9][A-Za-z0-9+#-]*(?=$|[\s:,{])/.exec(info)?.[0] ?? "";
+      // Other words after a fence, such as a file name, stay as a line above the code.
+      const words = info.slice(language.length).replace(/^[\s:,]+/, "");
+      const above = words ? [words] : [];
       write([...above, block.ticks + language, ...block.code, block.ticks].map((text) => pad + text));
       at = block.end;
     } else if (RULE.test(line)) {
@@ -138,7 +152,7 @@ function rewrite(source: string[], depth: number): string[] {
       }
       const marker = written === null ? "- " : `${item[1]}. `;
       open.push({ from: indent, body: pad.length + marker.length, written, shown });
-      if (item[2] && open.length <= MAX_BLOCK_DEPTH) {
+      if (item[2].trim() && open.length <= MAX_BLOCK_DEPTH) {
         // Read the rest of this line again, as a line of its own inside the item.
         lead = (lead || pad) + marker;
         lines[at] = " ".repeat(line.length - item[2].length) + item[2];
@@ -146,7 +160,7 @@ function rewrite(source: string[], depth: number): string[] {
       } else write([pad + marker + item[2]]);
     } else if (isRow(line) && isDivider(lines[at + 1])) {
       const pad = place(indent);
-      const block = table(lines, at);
+      const block = table(lines, at, budget);
       write(block.text.map((text) => pad + text));
       at = block.end;
     } else {
@@ -159,5 +173,5 @@ function rewrite(source: string[], depth: number): string[] {
 
 /** The same text with its lists, rules, fences and tables written the way the parser reads them. */
 export function strictMarkdown(text: string): string {
-  return rewrite(text.replace(/\r\n?/g, "\n").split("\n"), 0).join("\n");
+  return rewrite(text.replace(/\r\n?/g, "\n").split("\n"), 0, { cells: MAX_TABLE_CELLS }).join("\n");
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { MAX_BLOCK_DEPTH, MAX_INLINE_DEPTH, parseArticleMarkdown, parseInline, webAddress } from "../src/article-markdown.ts";
+import { MAX_BLOCK_DEPTH, MAX_EMPHASIS_DEPTH, MAX_INLINE_DEPTH, parseArticleMarkdown, parseInline, webAddress } from "../src/article-markdown.ts";
 
 const text = (value) => ({ kind: "text", text: value });
 const paragraph = (...children) => ({ kind: "paragraph", children });
@@ -228,6 +228,12 @@ test("read as written, a mark that formats nothing stays", () => {
     assert.deepEqual(parseInline(same, true), [text(same)], same);
   assert.deepEqual(parseInline("**重点* 说明", true), [text("**重点* 说明")]);
   assert.deepEqual(parseInline("**共 2*3 间** *好*", true), [strong(text("共 2*3 间")), text(" "), emphasis(text("好"))]);
+  // A star inside bold text that pairs with nothing does not break it.
+  assert.deepEqual(parseInline("**推荐：5*酒店**", true), [strong(text("推荐：5*酒店"))]);
+  assert.deepEqual(parseInline("**共 *5 间***", true), [strong(text("共 "), emphasis(text("5 间")))]);
+  // Two stars between digits are bold.
+  assert.deepEqual(parseInline("1**2**3", true), [text("1"), strong(text("2")), text("3")]);
+  assert.deepEqual(parseInline("[5* a](https://example.invalid/)", true), [{ kind: "link", href: "https://example.invalid/", children: [text("5* a")] }]);
   assert.deepEqual(parseInline("[**A**](推荐)", true), [text("["), strong(text("A")), text("](推荐)")]);
   // In every kind of block too.
   const mark = "5* a [b](c)";
@@ -243,6 +249,24 @@ test("read as written, a mark that formats nothing stays", () => {
   );
   // The daemon's converter escapes such marks, so in an article they are left over.
   assert.deepEqual(parseInline("5* a [b](c)"), [text("5 a b")]);
+});
+
+test("emphasis past the limit stays as stars, so no text is too deep to draw", () => {
+  const written = (tree) =>
+    nodes(tree)
+      .map((node) => (node.kind === "text" ? node.text : ""))
+      .join("");
+  const depth = (tree) => Math.max(0, ...tree.map((node) => 1 + depth(node.children ?? [])));
+  const run = parseInline(`${"*".repeat(5000)}a${"*".repeat(5000)}`, true);
+  assert.equal(depth(run), MAX_EMPHASIS_DEPTH + 1);
+  // Each of the 50 levels is bold and takes two stars from either side.
+  assert.equal(written(run).replaceAll("*", ""), "a");
+  assert.equal(written(run).length, 10_001 - MAX_EMPHASIS_DEPTH * 4);
+  assert.ok(depth(parseInline("*a ".repeat(2000), true)) <= 1);
+  assert.equal(written(parseInline("*a ".repeat(2000), true)), "*a ".repeat(2000));
+  // Articles too.
+  const between = `a${"*".repeat(200)}b`;
+  assert.equal(written(parseInline(between)), between);
 });
 
 test("an address keeps the brackets it holds in pairs", () => {
