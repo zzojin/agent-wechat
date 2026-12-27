@@ -1,0 +1,61 @@
+.ui-overlay-scrollbar {
+  display: none;
+}
+
+/* Devices used by touch, high contrast and engines that don't know these queries keep the system's scrollbar. */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
+  .ui-overlay-scroller {
+    scrollbar-width: none;
+  }
+
+  .ui-overlay-scroller::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* No height of its own, so it doesn't move the rows; sticky keeps the track beside the visible ones. */
+  .ui-overlay-scrollbar {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 0;
+    overflow-anchor: none;
+  }
+
+  /* Reaches over the scroller's own 4px padding to its edge. Rows keep their controls clear of these 12px. */
+  .ui-overlay-scrollbar-track {
+    position: absolute;
+    top: 1px;
+    right: -4px;
+    width: 12px;
+    opacity: 0;
+    transition: opacity 160ms ease;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .ui-overlay-scroller:hover > .ui-overlay-scrollbar > .ui-overlay-scrollbar-track,
+  .ui-overlay-scrollbar[data-scrolling] > .ui-overlay-scrollbar-track,
+  .ui-overlay-scrollbar[data-dragging] > .ui-overlay-scrollbar-track {
+    opacity: 1;
+  }
+
+  .ui-overlay-scrollbar-thumb {
+    width: 8px;
+    margin-left: 2px;
+    border-radius: 4px;
+    background: var(--ink);
+    opacity: 0.38;
+  }
+
+  .ui-overlay-scrollbar-track:hover > .ui-overlay-scrollbar-thumb,
+  .ui-overlay-scrollbar[data-dragging] .ui-overlay-scrollbar-thumb {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-overlay-scrollbar-track {
+    transition: none;
+  }
+}

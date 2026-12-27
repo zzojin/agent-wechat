@@ -7,6 +7,7 @@ import type { LocalHubStatus } from "../desktop.ts";
 import { emojiText } from "../emoji-text.ts";
 import { t } from "../i18n.ts";
 import type { OmniScope } from "../omni-search/omni-search-types.ts";
+import { OverlayScrollbar } from "../primitives/overlay-scrollbar.tsx";
 import { SearchTrigger } from "../primitives/search-trigger.tsx";
 import { router } from "../router.ts";
 import type { Account, SessionState } from "../session.ts";
@@ -133,7 +134,8 @@ export function OfficialAccountsSidebar({
         )}
       </div>
 
-      <div className="oa-sidebar-scroll">
+      <div className="oa-sidebar-scroll ui-overlay-scroller">
+        <OverlayScrollbar />
         {officialAccounts.routeUnsupported ? (
           <div className="oa-sidebar-unsupported">
             <Notice>

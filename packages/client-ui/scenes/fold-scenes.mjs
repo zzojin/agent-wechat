@@ -89,6 +89,7 @@ function longChatList(sim) {
   return sim.snapshot("long-chat-list", async () => {
     await sim.addAccount(ACCOUNT);
     await sim.signIn(ACCOUNT);
+    await sim.warmAvatars(["sim_mei", "sim_daniel"], ["MC", "DP"]);
     const clubs = [];
     for (let number = 1; number <= 12; number += 1) {
       await sim.advance(60);
@@ -133,6 +134,45 @@ export const foldScenes = [
         await expect(row(page, `Club ${number}`)).toContainText("Bring a friend");
         expect(await list.evaluate((element) => element.scrollTop), `list position after a message in Club ${number}`).toBe(position);
       }
+    },
+  },
+  {
+    name: "chat-list-scrollbar",
+    route: "chats",
+    description: "The pointer on the chat list's floating scrollbar, after a press on its track scrolled the list to that point.",
+    viewports: ["desktop"],
+    preservePointer: true,
+    setup: longChatList,
+    target: () => ({ account: ACCOUNT.id }),
+    ready: async ({ page, expect }) => {
+      for (const number of [1, 12]) await expect(row(page, `Club ${number}`)).toContainText("See you on Thursday");
+    },
+    actions: async ({ page, expect }) => {
+      const list = page.locator(".chat-list");
+      const track = list.locator(".ui-overlay-scrollbar-track");
+      const thumb = list.locator(".ui-overlay-scrollbar-thumb");
+      const box = await list.boundingBox();
+      expect(await list.evaluate((element) => element.offsetWidth - element.clientWidth), "the scrollbar takes no width").toBe(0);
+      await expect(track).toHaveCSS("opacity", "0");
+      await page.mouse.move(box.x + 60, box.y + 60);
+      await expect(track).toHaveCSS("opacity", "1");
+      const press = async (share) => {
+        const y = box.y + box.height * share;
+        await page.mouse.click(box.x + box.width - 6, y);
+        return y;
+      };
+      const position = () => list.evaluate((element) => element.scrollTop / (element.scrollHeight - element.clientHeight));
+      await press(0.99);
+      expect(await position(), "a press at the bottom").toBeCloseTo(1, 1);
+      await press(0.01);
+      expect(await position(), "a press at the top").toBe(0);
+      const y = await press(0.7);
+      await expect
+        .poll(async () => {
+          const bar = await thumb.boundingBox();
+          return Math.abs(bar.y + bar.height / 2 - y);
+        }, "the thumb comes to the pointer")
+        .toBeLessThan(2);
     },
   },
   {

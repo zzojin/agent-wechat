@@ -33,6 +33,7 @@ import { router } from "../router.ts";
 import type { Account, SessionState } from "../session.ts";
 import { Sidebar } from "../sidebar.tsx";
 import { HorizontalScroller } from "../primitives/horizontal-scroller.tsx";
+import { OverlayScrollbar } from "../primitives/overlay-scrollbar.tsx";
 import { SearchTrigger } from "../primitives/search-trigger.tsx";
 import {
   FAVORITE_FILTER_PILLS,
@@ -180,7 +181,8 @@ export function FavoritesSidebar({
         <FavoritesFilterStrip selected={favorites.filter} onChange={favorites.setFilter} />
       </div>
 
-      <div ref={scrollRef} className="fav-sidebar-scroll pull-to-refresh-container">
+      <div ref={scrollRef} className="fav-sidebar-scroll ui-overlay-scroller pull-to-refresh-container">
+        <OverlayScrollbar />
         <PullToRefreshIndicator
           pullDistance={pull.pullDistance}
           phase={pull.phase}

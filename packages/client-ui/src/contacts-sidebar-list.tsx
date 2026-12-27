@@ -5,6 +5,7 @@ import type { Connection } from "./connection.ts";
 import type { RequestSelection } from "./contact-requests.tsx";
 import { HubAvatar } from "./avatars.tsx";
 import { currentLanguage, t } from "./i18n.ts";
+import { OverlayScrollbar } from "./primitives/overlay-scrollbar.tsx";
 import { router } from "./router.ts";
 import type { ViewRoute } from "./routes.ts";
 import { Icon } from "./ui.tsx";
@@ -146,7 +147,8 @@ export function ContactsSidebarList({
         ))}
       </fieldset>
 
-      <div className="chat-list">
+      <div className="chat-list ui-overlay-scroller">
+        <OverlayScrollbar />
         {starredGroup.length > 0 && (
           <>
             <div className="contacts-group-heading">{t("contactsUi.starredGroup")}</div>

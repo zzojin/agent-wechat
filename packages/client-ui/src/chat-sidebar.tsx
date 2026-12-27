@@ -13,6 +13,7 @@ import { buildChatSidebarItems } from "./minimized-groups.ts";
 import { MinimizedGroupsEmpty, MinimizedGroupsHeader, MinimizedGroupsRow } from "./minimized-groups.tsx";
 import type { OmniScope } from "./omni-search/omni-search-types.ts";
 import { SearchTrigger } from "./primitives/search-trigger.tsx";
+import { OverlayScrollbar } from "./primitives/overlay-scrollbar.tsx";
 import { PullToRefreshIndicator, usePullToRefresh } from "./pull-to-refresh.tsx";
 import { readableError, type Account, type SessionState } from "./session.ts";
 import { Sidebar } from "./sidebar.tsx";
@@ -306,7 +307,8 @@ export function ChatsSidebar({
           setRequestSelection={setRequestSelection}
         />
       ) : (
-        <div ref={setChatListNode} className="chat-list pull-to-refresh-container">
+        <div ref={setChatListNode} className="chat-list ui-overlay-scroller pull-to-refresh-container">
+          <OverlayScrollbar />
           <PullToRefreshIndicator
             pullDistance={chatPull.pullDistance}
             phase={chatPull.phase}
