@@ -17,7 +17,7 @@ import type { BrowserCache } from "./browser-cache.ts";
 import { HISTORY_TTL_MS, HistoryCache } from "./history-cache.ts";
 import { MEDIA_QUOTE_REFUSAL_CODES, isUnreceivedSendNotFound } from "./admission-errors.ts";
 import { t } from "./i18n.ts";
-import { messageSummary, threadBadgeCount } from "./thread-preview.ts";
+import { threadBadgeCount, threadMessage } from "./thread-preview.ts";
 import { canReply } from "./reply.ts";
 import { isMediaReply, pendingQuotePreview, quoteTargetMatches } from "./quote-preview.ts";
 import { buildQuoteSendReference, unwrapReplyDraft, type ReplyDraft } from "./selection-quote.ts";
@@ -1023,7 +1023,7 @@ export class HubSession {
       )
         return thread;
       updated = true;
-      return { ...thread, lastMessage: messageSummary(message, senderName) };
+      return { ...thread, lastMessage: threadMessage(message, senderName) };
     });
     if (updated && this.value.account) this.refreshCoordinator.markPreviewUpdated(this.value.account, message.threadId);
     this.publish({ threads });

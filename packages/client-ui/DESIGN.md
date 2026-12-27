@@ -67,10 +67,11 @@ Base tokens live in `src/style.css` and are themed in `src/onboarding.css` (`:ro
 | `--line` | Hairline borders and dividers |
 | `--accent` / `--accent-hover` | Primary interactive accent |
 | `--accent-soft` / `--accent-ink` | Soft tinted badges / active pills |
+| `--unread` | Unread number or dot on a chat's picture, with white text |
 | `--bubble` / `--outgoing-ink` | Outgoing chat bubble fill & text |
 | `--font` | UI sans font stack |
 
-- Keep neutral surfaces calm; reserve `--accent` for primary actions, active states, unread indicators, and progress indicators.
+- Keep neutral surfaces calm; reserve `--accent` for primary actions, active states, progress indicators, and unread counts in navigation and filters. Only the chat list's own unread marks use `--unread`.
 - Check every custom background, border, or text color in both light mode and `.dark` (including hover and disabled contrast against its immediate parent surface).
 
 ---

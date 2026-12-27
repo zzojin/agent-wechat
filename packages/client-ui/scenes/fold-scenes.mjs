@@ -87,7 +87,7 @@ export const foldScenes = [
   {
     name: "minimized-groups-row",
     route: "chats",
-    description: "The chat list with pinned chats above a collapsed Minimized Groups row showing the latest folded preview and quiet unread dot.",
+    description: "The chat list with pinned chats above a collapsed Minimized Groups row showing the latest folded preview and an unread dot.",
     viewports: ["desktop", "narrow"],
     setup: foldedWorld,
     target: () => ({ account: ACCOUNT.id }),
@@ -96,7 +96,8 @@ export const foldScenes = [
       await expect(minimizedRow).toBeVisible();
       await expect(minimizedRow).toContainText("Minimized Groups");
       await expect(minimizedRow).toContainText("Book club:");
-      await expect(minimizedRow.locator(".minimized-unread-dot")).toBeVisible();
+      await expect(minimizedRow.locator(".count.is-dot")).toBeVisible();
+      await expect(minimizedRow.getByRole("button")).toHaveAccessibleName(/^\d unread chats? Minimized Groups/);
       await expect(row(page, "Mei Chen")).toBeVisible();
       await expect(row(page, "Daniel Park")).toBeVisible();
       await expect(row(page, "Book club")).toHaveCount(0);

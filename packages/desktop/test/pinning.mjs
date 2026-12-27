@@ -280,7 +280,7 @@ export async function pinningAcceptance({ script, invoke, until, resize, key, ho
     return json({ error: { code: "not_found" } }, 404);
   });
   const row = (id) => `document.querySelector('[data-thread-id="${id}"]')`;
-  const more = (id) => row(id) + `.querySelector('.thread-row-more')`;
+  const chat = (id) => row(id) + `.querySelector('.chat-row')`;
   const settled = (id) => until(`return Boolean(${row(id)}.querySelector('.pin-spinner'))`, (v) => !v);
   const context = async (id) => {
     await settled(id);
@@ -289,7 +289,18 @@ export async function pinningAcceptance({ script, invoke, until, resize, key, ho
   const click = (source) => script(`${source}.click(); return true`);
   const menu = () => until("return document.querySelector('[role=menu]')?.textContent", Boolean);
   const pinItem = () => "[...document.querySelectorAll('[role=menuitem]')].find(x=>/^Unpin chat$|^Pin chat$/.test(x.textContent))";
-  const pinned = (id) => until(`return Boolean(${row(id)}.querySelector('.thread-pin-icon'))`, Boolean);
+  const muteItem = () => "[...document.querySelectorAll('[role=menuitem]')].find(x=>/^Unmute notifications$|^Mute notifications$/.test(x.textContent))";
+  const pinned = (id) => until(`return ${row(id)}.querySelector('.chat-row > .sr-only')?.textContent`, (text) => text === "Pinned");
+  const pins = "return document.querySelectorAll('.chat-row > .sr-only').length";
+  // Muting from the menu keeps the unread badge and selected conversation intact.
+  const setMuted = async (id, muted) => {
+    await context(id);
+    await menu();
+    await click(muteItem());
+    await until(`return Boolean(${row(id)}.querySelector('.pin-spinner'))`, Boolean);
+    await settled(id);
+    await until(`return Boolean(${row(id)}.querySelector('.chat-muted'))`, (value) => value === muted);
+  };
   try {
     await new Promise((resolve) => backend.listen(0, "127.0.0.1", resolve));
     connection = await invoke("desktop_remote", {
@@ -335,8 +346,8 @@ export async function pinningAcceptance({ script, invoke, until, resize, key, ho
     assert.equal(await script("return document.activeElement?.textContent?.trim()"), "Pin chat");
     await key("\uE007"); // Enter activates the focused menu item.
     await pinned("unopened");
-    // Optimistic preview renders .thread-pin-icon immediately while .thread-row-pin
-    // keeps .pin-spinner until the pin mutation and conversation refresh settle.
+    // The optimistic preview marks the row pinned at once. It shows .pin-spinner until
+    // the pin mutation and conversation refresh settle.
     await settled("unopened");
     assert.deepEqual(await script("return [...document.querySelectorAll('[data-thread-id]')].map(x=>x.dataset.threadId)"), [
       "unopened",
@@ -351,52 +362,28 @@ export async function pinningAcceptance({ script, invoke, until, resize, key, ho
     assert.equal(await script(`return ${row("unopened")}.querySelector('.count').textContent`), "9");
     assert.deepEqual(histories, beforeHistories);
     assert.deepEqual(reads, beforeReads);
-    assert.equal(await script(`return document.activeElement === ${more("unopened")}`), true, "focus follows the same trigger when its row moves");
+    assert.equal(await script(`return document.activeElement === ${chat("unopened")}`), true, "focus follows the row when it moves");
     assert.equal(await script("return document.querySelectorAll('.pinned-heading').length"), 1);
     assert.equal(await script(`return getComputedStyle(${row("unopened")}.querySelector('.count')).visibility`), "visible");
-    assert.equal(await script("return document.querySelectorAll('.thread-row-more').length"), rows.length);
     if (hover) {
       await script("document.activeElement?.blur();return true;");
       await hover(20, 20);
-      assert.equal(await script(`return getComputedStyle(${row("unopened")}.querySelector('.thread-row-actions')).opacity`), "0");
-      assert.equal(await script(`return getComputedStyle(${row("unopened")}.querySelector('.thread-row-status')).opacity`), "1");
+      const elements = "return document.querySelectorAll('body *').length";
+      const before = await script(elements);
       const position = await script(`const r=${row("unopened")}.getBoundingClientRect();return {x:Math.round(r.left+90),y:Math.round(r.top+30)};`);
       await hover(position.x, position.y);
-      await until(`return getComputedStyle(${row("unopened")}.querySelector('.thread-row-actions')).opacity`, (v) => v === "1");
-      assert.equal(await script(`return getComputedStyle(${row("unopened")}.querySelector('.thread-row-status')).opacity`), "0");
-      assert.equal(await script(`return ${row("unopened")}.querySelectorAll('.thread-row-actions button').length`), 3);
-      const geometry = await script(
-        `const row=${row(
-          "unopened",
-        )};const actions=row.querySelector('.thread-row-actions').getBoundingClientRect();const badge=row.querySelector('.count').getBoundingClientRect();return {separate:actions.bottom<=badge.top, badgeRight:badge.right,rowRight:row.getBoundingClientRect().right};`,
-      );
-      assert.ok(geometry.separate && geometry.badgeRight <= geometry.rowRight, "unread badge stays visible below the action buttons");
-      const sizes = await script(
-        `const row=${row(
-          "unopened",
-        )};return {status:row.querySelector('.thread-row-status .icon').getBoundingClientRect().width, action:row.querySelector('.thread-row-pin .icon').getBoundingClientRect().width};`,
-      );
-      assert.equal(sizes.status, sizes.action, "status and action glyphs have the same size");
-      await until("return document.querySelector('[role=tooltip]')?.textContent", (text) => text?.includes("9 unread") && text.includes("Saved message"));
-      assert.equal(
-        await script(`return ${row("unopened")}.querySelector('.chat-row').querySelectorAll('[title]').length`),
-        0,
-        "the row uses its hover card without a duplicate browser tooltip",
-      );
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      assert.equal(await script(elements), before, "resting on a row adds nothing to the page");
+      assert.equal(await script(`return ${row("unopened")}.querySelectorAll('button, [title]').length`), 1, "the row is one button without a browser tooltip");
       if (capture) await capture("hover");
       assert.deepEqual(histories, beforeHistories);
       assert.deepEqual(reads, beforeReads);
-      await key("\uE00C");
-      await until("return Boolean(document.querySelector('[role=tooltip]'))", (v) => !v);
       await hover(20, 20);
     }
-    // Direct mute/unmute keeps the unread badge and selected conversation intact.
-    await click(row("unopened") + ".querySelector('.thread-row-mute')");
-    await until(`return ${row("unopened")}.querySelector('.thread-row-mute').getAttribute('aria-pressed')`, (v) => v === "true");
-    await until(`return ${row("unopened")}.querySelector('.thread-row-mute').getAttribute('aria-disabled')==='true'`, (v) => !v);
-    await click(row("unopened") + ".querySelector('.thread-row-mute')");
-    await until(`return ${row("unopened")}.querySelector('.thread-row-mute').getAttribute('aria-pressed')`, (v) => v === "false");
-    await until(`return ${row("unopened")}.querySelector('.thread-row-mute').getAttribute('aria-disabled')==='true'`, (v) => !v);
+    await setMuted("unopened", true);
+    assert.equal(await script(`return ${row("unopened")}.querySelector('.count.is-dot').textContent`), "");
+    assert.match(await script(`return ${row("unopened")}.querySelector('.preview').textContent`), /^\[9 messages\] /);
+    await setMuted("unopened", false);
     assert.equal(await script(`return ${row("unopened")}.querySelector('.count').textContent`), "9");
     assert.deepEqual(histories, beforeHistories);
     assert.deepEqual(reads, beforeReads);
@@ -408,7 +395,7 @@ export async function pinningAcceptance({ script, invoke, until, resize, key, ho
     await script(`${row("open")}.querySelector('.chat-row').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));return true;`);
     await menu();
     await key("\uE00C"); // Escape restores this row's trigger.
-    assert.equal(await script(`return document.activeElement === ${more("open")}`), true);
+    assert.equal(await script(`return document.activeElement === ${chat("open")}`), true);
     await script(
       `${row(
         "open",
@@ -437,7 +424,7 @@ export async function pinningAcceptance({ script, invoke, until, resize, key, ho
     assert.equal(await script("return document.querySelector('[data-thread-id]').dataset.threadId"), "room@chatroom");
     rows.find((x) => x.id === "room@chatroom").pinned = false;
     changed("room@chatroom");
-    await until("return document.querySelectorAll('.thread-pin-icon').length", (n) => n === 0);
+    await until(pins, (n) => n === 0);
     const beforeContext = histories.length;
     await script(`${row("room@chatroom")}.querySelector('.chat-row').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));return true;`);
     await menu();
@@ -475,7 +462,7 @@ export async function pinningAcceptance({ script, invoke, until, resize, key, ho
     await menu();
     await click(pinItem());
     await until(`return Boolean(${row("unopened")}.querySelector('.pin-spinner'))`, Boolean);
-    assert.equal(await script(`return Boolean(${row("unopened")}.querySelector('.thread-pin-icon'))`), true);
+    await pinned("unopened");
     await wait(() => puts.length > beforePending);
     const pending = [...operations.values()].at(-1);
     assert.equal(pending.result.profileProjection, "pending");
@@ -486,7 +473,7 @@ export async function pinningAcceptance({ script, invoke, until, resize, key, ho
     await context("unopened");
     await menu();
     await click(pinItem());
-    await until("return document.querySelectorAll('.thread-pin-icon').length", (n) => n === 0);
+    await until(pins, (n) => n === 0);
     // Rejection retains state and permits a deliberate new attempt.
     await settled("unopened");
     mode = "reject";
@@ -510,13 +497,11 @@ export async function pinningAcceptance({ script, invoke, until, resize, key, ho
     await pinned("unopened");
     await settled("unopened");
     assert.equal(puts.length, submissions);
-    // Both direct actions have touch targets without requiring hover.
+    // The whole row is the touch target.
     await resize(420, 820);
     await click("document.querySelector('button[aria-label=\"Back to conversations\"]')");
-    const hit = await script(
-      `const el=${more("room@chatroom")};const r=el.getBoundingClientRect();return {width:r.width,height:r.height,display:getComputedStyle(el).display};`,
-    );
-    assert.ok(hit.width >= 44 && hit.height >= 44 && hit.display !== "none");
+    const hit = await script(`const r=${chat("room@chatroom")}.getBoundingClientRect();return {width:r.width,height:r.height};`);
+    assert.ok(hit.width >= 44 && hit.height >= 44);
     await click(row("open") + ".querySelector('.chat-row')");
     assert.equal(
       await script(
@@ -528,19 +513,9 @@ export async function pinningAcceptance({ script, invoke, until, resize, key, ho
     await click("document.querySelector('button[aria-label=\"Back to conversations\"]')");
     // Back can be a history traversal, which finishes asynchronously.
     await until("return !document.querySelector('.shell').classList.contains('mobile-chat')", Boolean);
-    assert.equal(await script(`return getComputedStyle(${row("room@chatroom")}.querySelector('.thread-row-actions')).opacity`), "1");
-    const muteHit = await script(
-      `const r=${row("room@chatroom")}.querySelector('.thread-row-mute').getBoundingClientRect();return {width:r.width,height:r.height};`,
-    );
-    assert.ok(muteHit.width >= 44 && muteHit.height >= 44);
     mode = "confirm";
-    await click(row("room@chatroom") + ".querySelector('.thread-row-mute')");
-    await until(`return ${row("room@chatroom")}.querySelector('.thread-row-mute').getAttribute('aria-pressed')`, (v) => v === "true");
-    await until(`return ${row("room@chatroom")}.querySelector('.thread-row-mute').getAttribute('aria-disabled')==='true'`, (v) => !v);
-    await click(row("room@chatroom") + ".querySelector('.thread-row-mute')");
-    await until(`return ${row("room@chatroom")}.querySelector('.thread-row-mute').getAttribute('aria-pressed')`, (v) => v === "false");
-    await until(`return ${row("room@chatroom")}.querySelector('.thread-row-mute').getAttribute('aria-disabled')==='true'`, (v) => !v);
-    mode = "confirm";
+    await setMuted("room@chatroom", true);
+    await setMuted("room@chatroom", false);
     await context("room@chatroom");
     await menu();
     await click(pinItem());
@@ -575,7 +550,7 @@ export async function pinningAcceptance({ script, invoke, until, resize, key, ho
       capture,
     });
     console.log(
-      "Pinning interface: unread badges, hover actions/info, direct pin/mute, shared details, keyboard/context/touch access, optimistic pins, server order, unknown state, pending projection, rejection, reload recovery, phone updates, stable focus/drafts/history/unreads/scroll passed",
+      "Pinning interface: unread badges, no hover card, pin/mute from the menu, shared details, keyboard/context/touch access, optimistic pins, server order, unknown state, pending projection, rejection, reload recovery, phone updates, stable focus/drafts/history/unreads/scroll passed",
     );
   } finally {
     releaseHistory?.();

@@ -323,7 +323,6 @@ h1 {
   display: flex;
   align-items: center;
   gap: 5px;
-  justify-content: space-between;
   margin-bottom: 5px;
 }
 .chat-name {
@@ -334,8 +333,10 @@ h1 {
   white-space: nowrap;
 }
 .chat-time {
-  font-size: 9px;
-  color: #999999;
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--muted);
   white-space: nowrap;
   font-weight: 400;
 }
@@ -357,10 +358,11 @@ h1 {
   min-width: 16px;
   height: 16px;
   padding: 1px 4px;
-  background: #838385;
+  background: var(--unread);
   color: white;
-  font-size: 9px;
-  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 9px;
   text-align: center;
 }
 .side-footer {

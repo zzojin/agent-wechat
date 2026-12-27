@@ -7,6 +7,7 @@
   --ink: #25262a;
   --muted: #77797f;
   --line: #e5e5e2;
+  --unread: #d6362e;
   --surface: #fff;
   --canvas: #f4f4f1;
   --bubble: #f7eadd;
@@ -74,9 +75,6 @@ body {
   color: var(--outgoing-ink);
   border-color: transparent;
 }
-.count {
-  background: var(--accent);
-}
 .header-actions .active {
   background: var(--accent-soft);
   color: var(--accent-ink);
@@ -128,9 +126,6 @@ body {
 }
 .search:focus-within {
   border-color: var(--accent);
-}
-.chat-time {
-  color: #82848a;
 }
 .icon-btn:hover:where(:not(:disabled)) {
   color: var(--ink);
@@ -876,7 +871,6 @@ body {
 .dark .image-caption,
 .dark .typing,
 .dark .date-label,
-.dark .chat-time,
 .dark .composer-hint,
 .dark .setting small,
 .dark .modal-body p,

@@ -1,72 +1,13 @@
-import type { RefObject } from "react";
+import { useLayoutEffect, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import type { NativeThread } from "@agent-wechat/shared";
-import { formatLocale, t } from "./i18n.ts";
+import { t } from "./i18n.ts";
 import type { FoldState, ThreadFolding } from "./thread-folding.ts";
 import type { PreferenceState, ThreadMuting, ThreadPinning } from "./thread-pinning.ts";
-import { threadBadgeCount, threadPreview } from "./thread-preview.ts";
 import type { ThreadUnread, ThreadUnreadState } from "./thread-unread.ts";
 import { Icon } from "./ui.tsx";
 
-export function ThreadInfoCard({
-  card,
-  infoId,
-  name,
-  accountName,
-  thread,
-  lastActivity,
-  onEnter,
-  onLeave,
-}: {
-  card: RefObject<HTMLDivElement | null>;
-  infoId: string;
-  name: string;
-  accountName: string | undefined;
-  thread: NativeThread;
-  lastActivity: Date | null;
-  onEnter: () => void;
-  onLeave: () => void;
-}) {
-  const unread = threadBadgeCount(thread);
-  return createPortal(
-    <div ref={card} id={infoId} role="tooltip" className="thread-info-card" onPointerEnter={onEnter} onPointerLeave={onLeave}>
-      <div className="thread-info-heading">
-        <strong>{name}</strong>
-        {lastActivity && (
-          <time dateTime={lastActivity.toISOString()}>
-            {lastActivity.toLocaleString(formatLocale(), {
-              month: "short",
-              day: "numeric",
-              hour: "numeric",
-              minute: "2-digit",
-            })}
-          </time>
-        )}
-      </div>
-      <div className="thread-info-meta">
-        <Icon name={thread.kind === "group" ? "people" : "chat"} />
-        <span>{[accountName, thread.kind === "group" ? t("conversationRow.groupChat") : t("conversationRow.directChat")].filter(Boolean).join(" · ")}</span>
-      </div>
-      {(unread > 0 || thread.muted === true || thread.folded === true) && (
-        <div className="thread-info-meta">
-          {[
-            unread > 0 ? t("conversationRow.unread", { unreadCount: unread }) : "",
-            thread.muted === true ? t("conversationRow.notificationsMuted") : "",
-            thread.folded === true ? t("threadFold.minimizedBadge") : "",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </div>
-      )}
-      <p>{threadPreview(thread)}</p>
-    </div>,
-    document.body,
-  );
-}
-
 export function ThreadRowMenu({
   menu,
-  menuId,
   name,
   anchor,
   contextPoint,
@@ -84,7 +25,6 @@ export function ThreadRowMenu({
   close,
 }: {
   menu: RefObject<HTMLDivElement | null>;
-  menuId: string;
   name: string;
   anchor: DOMRect | undefined;
   contextPoint?: { x: number; y: number } | null;
@@ -114,19 +54,22 @@ export function ThreadRowMenu({
 
   const baseTop = contextPoint ? contextPoint.y + 2 : (anchor?.bottom ?? 8) + 4;
   const baseLeft = contextPoint ? contextPoint.x : (anchor?.right ?? 8) - 188;
+  // Keep the whole menu in the window, whatever items it has.
+  useLayoutEffect(() => {
+    if (!menu.current) return;
+    const { width, height } = menu.current.getBoundingClientRect();
+    menu.current.style.top = `${Math.max(8, Math.min(baseTop, innerHeight - height - 8))}px`;
+    menu.current.style.left = `${Math.max(8, Math.min(baseLeft, innerWidth - width - 8))}px`;
+  }, [menu, baseTop, baseLeft]);
 
   return createPortal(
     <div
       ref={menu}
-      id={menuId}
       role="menu"
       tabIndex={-1}
       aria-label={t("conversationRow.actions", { name })}
       className="thread-row-menu"
-      style={{
-        top: Math.max(8, Math.min(baseTop, innerHeight - 250)),
-        left: Math.max(8, Math.min(baseLeft, innerWidth - 204)),
-      }}
+      onContextMenu={(event) => event.preventDefault()}
       onKeyDown={(event) => {
         const items = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')];
         const index = items.indexOf(document.activeElement as HTMLButtonElement);
@@ -202,6 +145,13 @@ export function ThreadRowMenu({
         type="button"
         role="menuitem"
         disabled={mute.disabled}
+        title={
+          !mute.supported
+            ? t("conversationRow.notificationsArenTSupportedChat")
+            : mute.muted === null
+              ? t("conversationRow.notificationStateUnavailable")
+              : undefined
+        }
         onClick={() => {
           close(true);
           void muteModel.toggle();

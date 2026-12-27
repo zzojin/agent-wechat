@@ -52,11 +52,12 @@ including messages outside the browser's loaded page. **Load more matches**
 continues the same query using the hub's cursor. Clearing the query restores the
 chat; switching accounts or conversations discards any late search response.
 
-Hover or focus a conversation to reveal **Pin/Unpin** and **Mute/Unmute** buttons.
-Unread badges stay visible; a short hover panel shows chat information from the
-loaded inventory. On touch screens, both actions stay visible. Right-click also
-opens a menu. Pin and mute switches are available in Conversation details.
-Pinned chats stay together at the top. Pinning updates the icon, switch and
+Right-click a conversation, press and hold it on a touch screen, or press
+Shift+F10 or the Menu key on it, to open its menu: mark it read or unread, pin,
+mute or minimize it. Pin and mute switches are also available in Conversation
+details. Unread messages show as a number on the chat's picture, or as a dot for
+a muted chat, an Official or Service Account and service notifications.
+Pinned chats stay together at the top. Pinning updates the switch and
 section immediately while saving, then
 uses the hub’s confirmed order. Rejected or uncertain changes return to the last
 confirmed state and retain their recovery receipt. Both controls share one
