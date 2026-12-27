@@ -6,3 +6,12 @@
   line-height: 1.6;
   text-align: center;
 }
+/* The padding makes it easier to press without making the line taller. */
+.time-line button {
+  margin: -6px 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+.time-line button:hover {
+  color: var(--ink);
+}

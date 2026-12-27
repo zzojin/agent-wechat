@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setLanguagePreference } from "../src/i18n.ts";
-import { timeLines, timeLineText } from "../src/time-lines.ts";
+import { timeLineDetail, timeLineOpens, timeLines, timeLineText } from "../src/time-lines.ts";
 
 // Local times, so the tests don't depend on the time zone they run in.
 const at = (minutes, seconds = 0) => new Date(2026, 9, 14, 9, minutes, seconds).toISOString();
@@ -70,6 +70,22 @@ test("a time line is worded by how many days ago it was", (t) => {
   assert.equal(text(2026, 9, 12, 13, 58), "星期一 13:58");
   assert.equal(text(2026, 9, 1, 19, 47), "10月1日 19:47");
   assert.equal(text(2025, 9, 31, 19, 47), "2025年10月31日 19:47");
+});
+
+test("a time line opens to its date and weekday unless it shows its year", (t) => {
+  t.after(() => setLanguagePreference("system"));
+  setLanguagePreference("en");
+  const detail = (...parts) => timeLineDetail(new Date(...parts).toISOString());
+  assert.equal(detail(2026, 9, 14, 15, 45), "Wednesday, October 14 15:45");
+  assert.equal(detail(2026, 0, 1, 0, 5), "Thursday, January 1 00:05");
+  setLanguagePreference("zh-CN");
+  assert.equal(detail(2026, 9, 1, 19, 47), "10月1日 星期四 19:47");
+
+  const opens = (...parts) => timeLineOpens(new Date(...parts).toISOString(), today);
+  assert.equal(opens(2026, 9, 14, 15, 45), true);
+  assert.equal(opens(2026, 0, 1), true);
+  assert.equal(opens(2025, 11, 31), false);
+  assert.equal(timeLineOpens(new Date(2025, 11, 31, 23, 50).toISOString(), new Date(2026, 0, 1, 8)), true, "yesterday, in another year");
 });
 
 test("yesterday is yesterday on a day that is an hour short", (t) => {

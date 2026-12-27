@@ -37,15 +37,24 @@ test("today changes within a minute after midnight and not before", async (t) =>
   await hook.unmount();
 });
 
-test("a time line shows its wording with the exact time for machines", async (t) => {
+test("pressing a time line shows its date and weekday, and pressing again the short time", async (t) => {
   t.after(() => setLanguagePreference("system"));
   setLanguagePreference("en");
   const container = ensureFakeDom().createElement("div");
   const root = createRoot(container);
-  const value = new Date(2026, 9, 13, 19, 33).toISOString();
-  await act(async () => root.render(createElement(TimeLine, { value, today: new Date(2026, 9, 14) })));
+  const show = (value) => act(async () => root.render(createElement(TimeLine, { value, today: new Date(2026, 9, 14) })));
+  const yesterday = new Date(2026, 9, 13, 19, 33).toISOString();
+  await show(yesterday);
   const line = container.firstChild;
+  const press = () => act(async () => line.firstChild[Object.keys(line.firstChild).find((key) => key.startsWith("__reactProps$"))].onClick());
   assert.equal(line.textContent, "Yesterday 19:33");
-  assert.equal(line.firstChild.getAttribute("dateTime") ?? line.firstChild.getAttribute("datetime"), value);
+  assert.equal(line.firstChild.firstChild.getAttribute("dateTime"), yesterday);
+  await press();
+  assert.equal(line.textContent, "Tuesday, October 13 19:33");
+  await press();
+  assert.equal(line.textContent, "Yesterday 19:33");
+  await show(new Date(2025, 9, 31, 19, 47).toISOString());
+  assert.equal(line.textContent, "October 31, 2025 19:47");
+  assert.equal(line.firstChild.tagName, "TIME", "a time that shows its year is not a button");
   await act(async () => root.unmount());
 });

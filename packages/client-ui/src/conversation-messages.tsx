@@ -72,7 +72,7 @@ export function ConversationMessages({
   const lines = timeLines(entries, skippedLines);
   const timeLine = (entry: ConversationEntry | undefined) => {
     const createdAt = entry && lines.has(entry.id) ? entryCreatedAt(entry) : null;
-    return createdAt ? <TimeLine value={createdAt} today={today} /> : null;
+    return createdAt ? <TimeLine key={entry?.id} value={createdAt} today={today} /> : null;
   };
   const resolveAnchorId = (id: string) => anchorMap.get(id) ?? id;
 

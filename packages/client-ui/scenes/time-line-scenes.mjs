@@ -44,7 +44,7 @@ export const timeLineScenes = [
   {
     name: "chat-time-lines",
     route: "chat",
-    description: "The times between messages from a week ago, two days ago, yesterday and today; messages sent together share one.",
+    description: "The times between messages from last week, this week, yesterday and today, with one pressed to show its date and weekday.",
     viewports: ["desktop", "narrow"],
     setup: daysWorld,
     target: (world) => ({ account: ACCOUNT.id, thread: world.mei }),
@@ -52,6 +52,10 @@ export const timeLineScenes = [
     ready: async ({ page, expect }) => {
       await expect(page.locator(".messages").getByText("Here you go")).toBeVisible();
       await expect(page.locator(".time-line")).toHaveText(["November 14 22:13", "Monday 18:23", "Yesterday 18:23", "08:23"]);
+    },
+    actions: async ({ page, expect }) => {
+      await page.getByRole("button", { name: "Yesterday 18:23" }).click();
+      await expect(page.getByRole("button", { name: "Tuesday, November 21 18:23" })).toBeVisible();
     },
   },
   {
