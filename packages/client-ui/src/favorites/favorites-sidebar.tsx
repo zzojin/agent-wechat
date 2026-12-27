@@ -31,6 +31,7 @@ import type { OmniScope } from "../omni-search/omni-search-types.ts";
 import { PullToRefreshIndicator, usePullToRefresh } from "../pull-to-refresh.tsx";
 import { router } from "../router.ts";
 import type { Account, SessionState } from "../session.ts";
+import { Sidebar } from "../sidebar.tsx";
 import { HorizontalScroller } from "../primitives/horizontal-scroller.tsx";
 import { SearchTrigger } from "../primitives/search-trigger.tsx";
 import {
@@ -153,7 +154,7 @@ export function FavoritesSidebar({
     favorites.usage && favorites.usage.totalBytes > 0 ? Math.min(100, Math.max(0, (favorites.usage.usedBytes / favorites.usage.totalBytes) * 100)) : 0;
 
   return (
-    <aside className="sidebar fav-sidebar">
+    <Sidebar className="fav-sidebar">
       <div className="side-head fav-side-head">
         <div className="eyebrow">{account?.alias || "AgentWechat"}</div>
         <div className="title-row fav-title-row">
@@ -387,6 +388,6 @@ export function FavoritesSidebar({
           onClose={() => setDeletingTag(null)}
         />
       )}
-    </aside>
+    </Sidebar>
   );
 }

@@ -1,5 +1,6 @@
 import { ACCOUNT } from "./accounts.mjs";
 import { row, standardWorld } from "./shared.mjs";
+import { sidebarScenes } from "./sidebar-scenes.mjs";
 
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -213,4 +214,5 @@ export const foldScenes = [
       }
     },
   },
+  ...sidebarScenes,
 ];

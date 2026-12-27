@@ -10,6 +10,7 @@ import type { OmniScope } from "../omni-search/omni-search-types.ts";
 import { SearchTrigger } from "../primitives/search-trigger.tsx";
 import { router } from "../router.ts";
 import type { Account, SessionState } from "../session.ts";
+import { Sidebar } from "../sidebar.tsx";
 import { Notice, NoticeDescription, NoticeTitle } from "../ui.tsx";
 import type { OfficialAccountFilterId, OfficialAccountsState } from "./use-official-accounts.ts";
 import "../primitives/spinner.css";
@@ -83,7 +84,7 @@ export function OfficialAccountsSidebar({
   const refreshing = officialAccounts.accountsLoading || officialAccounts.feedLoading;
 
   return (
-    <aside className="sidebar oa-sidebar">
+    <Sidebar className="oa-sidebar">
       <div className="side-head oa-side-head">
         <div className="eyebrow">{account?.alias || "AgentWechat"}</div>
         <div className="title-row oa-title-row">
@@ -239,6 +240,6 @@ export function OfficialAccountsSidebar({
         )}
         {simulator && <span className="sim-label">{t("main.simulator")}</span>}
       </div>
-    </aside>
+    </Sidebar>
   );
 }

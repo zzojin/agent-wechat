@@ -15,6 +15,7 @@ import type { OmniScope } from "./omni-search/omni-search-types.ts";
 import { SearchTrigger } from "./primitives/search-trigger.tsx";
 import { PullToRefreshIndicator, usePullToRefresh } from "./pull-to-refresh.tsx";
 import { readableError, type Account, type SessionState } from "./session.ts";
+import { Sidebar } from "./sidebar.tsx";
 import { Button, Icon } from "./ui.tsx";
 import { HubAvatar } from "./avatars.tsx";
 import { router } from "./router.ts";
@@ -251,7 +252,7 @@ export function ChatsSidebar({
   const firstPinnedId = firstPinned?.kind === "thread" ? firstPinned.thread.id : undefined;
 
   return (
-    <aside className="sidebar">
+    <Sidebar>
       {section === "chats" && minimized ? (
         <MinimizedGroupsHeader count={foldedThreads.length} onBack={closeMinimized} />
       ) : (
@@ -383,6 +384,6 @@ export function ChatsSidebar({
         )}
         {simulator && <span className="sim-label">{t("main.simulator")}</span>}
       </div>
-    </aside>
+    </Sidebar>
   );
 }

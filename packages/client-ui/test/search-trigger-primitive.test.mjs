@@ -174,6 +174,8 @@ test("SearchTrigger renders semantic button, icon, default label, ref forwarding
 });
 
 test("all four sidebar tabs render the shared SearchTrigger and open their matching OmniSearch scope", async () => {
+  globalThis.addEventListener ??= () => {};
+  globalThis.removeEventListener ??= () => {};
   const connection = fakeSidebarConnection();
   const state = fakeSessionState();
   const account = state.accounts[0];

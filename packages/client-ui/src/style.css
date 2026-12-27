@@ -141,7 +141,8 @@ svg.icon {
   border: 2px solid #b1b0b3;
 }
 .sidebar {
-  width: 308px;
+  position: relative;
+  width: var(--sidebar-width);
   flex-shrink: 0;
   background: #fbfbfb;
   border-right: 1px solid var(--line);
@@ -1329,9 +1330,6 @@ h1 {
   padding: 8px 12px;
 }
 @media (min-width: 1500px) {
-  .sidebar {
-    width: 330px;
-  }
   .detail-panel {
     width: 270px;
   }
@@ -1344,9 +1342,6 @@ h1 {
   .detail-panel {
     width: 215px;
     padding: 24px 17px;
-  }
-  .sidebar {
-    width: 270px;
   }
   .messages {
     padding: 24px;
@@ -1373,9 +1368,6 @@ h1 {
     width: 260px;
     z-index: 10;
     box-shadow: -10px 0 30px #231b3910;
-  }
-  .sidebar {
-    width: 255px;
   }
   .header-actions {
     gap: 1px;
