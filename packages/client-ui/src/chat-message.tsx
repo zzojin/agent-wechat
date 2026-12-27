@@ -9,7 +9,7 @@ import { useConversationNavigation } from "./conversation-navigation.tsx";
 import { emojiText } from "./emoji-text.ts";
 import { GroupNoteBubble } from "./group-note.tsx";
 import { HistorySearch } from "./history-search.ts";
-import { formatLocale, t } from "./i18n.ts";
+import { t } from "./i18n.ts";
 import { LocationMessage } from "./location-message.tsx";
 import { MediaCard } from "./media.tsx";
 import { MessageActions } from "./message-actions.tsx";
@@ -213,17 +213,6 @@ export function ReplyPreview({ reply, name, invalid, cancel }: { reply: ReplyDra
         </span>
       </button>
       <Button icon="close" label={t("main.cancelReply")} onClick={cancel} />
-    </div>
-  );
-}
-
-export function MessageDate({ value }: { value: string | null }) {
-  return (
-    <div className="date-label">
-      {date(value).toLocaleDateString(formatLocale(), {
-        month: "long",
-        day: "numeric",
-      })}
     </div>
   );
 }

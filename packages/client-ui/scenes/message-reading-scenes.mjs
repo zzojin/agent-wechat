@@ -2,6 +2,7 @@
 import { WECHAT_MESSAGE_TYPE } from "@agent-wechat/shared";
 import { ACCOUNT } from "./accounts.mjs";
 import { standardWorld } from "./shared.mjs";
+import { timeLineScenes } from "./time-line-scenes.mjs";
 
 async function voiceTranscriptWorld(sim) {
   const world = await standardWorld(sim);
@@ -218,4 +219,5 @@ export const messageReadingScenes = [
         .toBe(true);
     },
   },
+  ...timeLineScenes,
 ];

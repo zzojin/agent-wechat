@@ -8,6 +8,7 @@ export function messageTime(value: string | null): string {
     ? messageDate(value).toLocaleTimeString(formatLocale(), {
         hour: "2-digit",
         minute: "2-digit",
+        hourCycle: "h23",
       })
     : "";
 }

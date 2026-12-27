@@ -7,16 +7,17 @@ import type { Account, HubSession, SessionState } from "./session.ts";
 import { Icon } from "./ui.tsx";
 import { PendingAttachments } from "./media.tsx";
 import { MediaCollageMessage } from "./media-collage.tsx";
-import { buildMessageAnchorMap, entryCreatedAt, entryLastCreatedAt, groupConversationMessages } from "./media-groups.ts";
+import { buildMessageAnchorMap, type ConversationEntry, entryCreatedAt, groupConversationMessages } from "./media-groups.ts";
 import { activeBatchSuppressedIds, type PendingMedia } from "./media-outbox.ts";
-import { messageDate as date } from "./message-time.ts";
 import type { ViewRoute } from "./routes.ts";
 import type { useMessageSelection } from "./message-selection.ts";
 import { useConversationNavigation } from "./conversation-navigation.tsx";
 import { ConversationScroll, ConversationItem } from "./conversation-scroll.tsx";
-import { Message, MessageDate, Pending, SearchResults } from "./chat-message.tsx";
+import { Message, Pending, SearchResults } from "./chat-message.tsx";
 import { useReply } from "./reply-context.ts";
 import { SelectionQuotePopover } from "./selection-quote-popover.tsx";
+import { TimeLine, useToday } from "./time-line.tsx";
+import { timeLines } from "./time-lines.ts";
 
 const NOOP_SUBSCRIBE = () => () => {};
 const EMPTY_OUTBOX: PendingMedia[] = [];
@@ -66,6 +67,13 @@ export function ConversationMessages({
   }, [state.messages, suppressed, navigation?.target?.id]);
   const entries = useMemo(() => groupConversationMessages(visibleMessages), [visibleMessages]);
   const anchorMap = useMemo(() => buildMessageAnchorMap(entries), [entries]);
+  const today = useToday();
+  const skippedLines = useMemo(() => new Set<string>(), [state.account, state.selected]);
+  const lines = timeLines(entries, skippedLines);
+  const timeLine = (entry: ConversationEntry | undefined) => {
+    const createdAt = entry && lines.has(entry.id) ? entryCreatedAt(entry) : null;
+    return createdAt ? <TimeLine value={createdAt} today={today} /> : null;
+  };
   const resolveAnchorId = (id: string) => anchorMap.get(id) ?? id;
 
   const pendingSends = state.sends.filter((s) => s.threadId === state.selected && !s.dismissed && s.intent?.state !== "cancelled");
@@ -96,7 +104,7 @@ export function ConversationMessages({
           loading: state.loading,
           load: () => session.older(),
         }}
-        leading={entries[0] ? <MessageDate value={entryCreatedAt(entries[0])} /> : null}
+        leading={timeLine(entries[0])}
       >
         {find && inChat.trim() && state.account && state.selected ? (
           <SearchResults
@@ -111,12 +119,6 @@ export function ConversationMessages({
         ) : (
           <>
             {entries.map((entry, index) => {
-              const nextEntry = entries[index + 1];
-              const dateSeparator =
-                nextEntry && date(entryLastCreatedAt(entry)).toDateString() !== date(entryCreatedAt(nextEntry)).toDateString() ? (
-                  <MessageDate value={entryCreatedAt(nextEntry)} />
-                ) : null;
-
               let canSelect: boolean;
               let checkedState: boolean | "mixed";
               let isRowSelected: boolean;
@@ -206,7 +208,7 @@ export function ConversationMessages({
                   ) : (
                     contentNode
                   )}
-                  {dateSeparator}
+                  {timeLine(entries[index + 1])}
                 </ConversationItem>
               );
             })}

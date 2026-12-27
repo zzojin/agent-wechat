@@ -192,6 +192,9 @@ label. Forwarded history renders normalized text. Unknown message types
 show an unsupported-content label instead of entering the media flow.
 
 Images and stickers show their content without a file header or status text.
+A centred time stands above the first message, above one sent five minutes or more
+after the last time shown, and on a new day. Loading older
+messages leaves the times already shown in place.
 Timestamps beside the bubble and message actions above its right edge appear on
 hover or keyboard focus. Sent messages have no sender label; received messages
 keep the sender name. Timestamps sit to the left of sent bubbles and to the right

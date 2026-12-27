@@ -1,0 +1,8 @@
+.time-line {
+  margin: 0 0 20px;
+  padding-top: 2px;
+  color: var(--muted);
+  font-size: var(--chat-system-size);
+  line-height: 1.6;
+  text-align: center;
+}
