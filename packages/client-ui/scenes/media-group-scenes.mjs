@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { ACCOUNT } from "./accounts.mjs";
 import { assertLightboxCentered, standardWorld } from "./shared.mjs";
+import { photoSizeScenes } from "./photo-size-scenes.mjs";
 
 const FIXTURE_FILES = {
   "afternoon-walk.jpg": { mimeType: "image/jpeg", path: "../../../docs/demo/gallery/fixtures/media/afternoon-walk.jpg" },
@@ -120,6 +121,7 @@ function overflowAndRecalledWorld(sim) {
 }
 
 export const mediaGroupScenes = [
+  ...photoSizeScenes,
   {
     name: "chat-media-set",
     route: "chat",

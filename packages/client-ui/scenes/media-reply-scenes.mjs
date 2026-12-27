@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { WECHAT_MESSAGE_TYPE } from "@agent-wechat/shared";
 import { ACCOUNT } from "./accounts.mjs";
+import { expectPhotoSize } from "./photo-size-scenes.mjs";
 import { standardWorld } from "./shared.mjs";
 
 const FIXTURE_FILES = {
@@ -318,6 +319,8 @@ export const mediaReplyScenes = [
       await expect(page.locator(".message.own .media-reply > .pending-quote")).toContainText("I booked the place near the station");
       await expect(page.locator(".message.own").getByRole("button", { name: "Cancel" })).toHaveCount(1);
       await expect(page.getByRole("progressbar", { name: "Sending" })).toHaveAttribute("aria-valuenow", "65");
+      // The 640x429 photo is already shown at the size it keeps once sent.
+      await expectPhotoSize({ page, expect }, page.locator(".message.own .media-reply img.media-preview"), [239, 160], "sending photo");
       expect(capturedQuote?.messageId).toBe(world.booked);
     },
   },

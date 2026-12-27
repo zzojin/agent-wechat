@@ -2,8 +2,10 @@ import { ImageOff, RotateCw } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import { t } from "./i18n.ts";
 import {
+  decodedImageSize,
   forgetDecodedImage,
   IMAGE_DECODE_FAILED_SENTINEL,
+  type ImageSize,
   isImageDecoded,
   preloadImage,
   resolveProgressiveImageState,
@@ -129,6 +131,8 @@ export type ProgressiveImageProps = {
   intrinsic?: boolean;
   /** How the rendered image fits its container (`cover` for tiles, `contain` for chat bubbles & lightboxes). */
   fit?: "cover" | "contain";
+  /** Style for the image, worked out from its own size; for a size CSS alone can't express. */
+  styleFor?: (natural: ImageSize) => CSSProperties;
   /** Render a subtle blurred backdrop behind `fit="contain"` letterboxed images without adding a second `<img>`. */
   backdrop?: boolean;
   alt: string;
@@ -163,6 +167,7 @@ export function ProgressiveImage({
   dark = false,
   intrinsic = false,
   fit = "cover",
+  styleFor,
   backdrop = false,
   alt,
   className = "",
@@ -178,6 +183,8 @@ export function ProgressiveImage({
   const [failedSrc, setFailedSrc] = useState("");
   const [brokenPreviewSrc, setBrokenPreviewSrc] = useState("");
   const [decodeNonce, setDecodeNonce] = useState(0);
+  // Kept here too: the shared cache may drop an image that is still on screen.
+  const shownSize = useRef<{ url: string; size: ImageSize } | undefined>(undefined);
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
 
@@ -287,6 +294,9 @@ export function ProgressiveImage({
     );
   }
 
+  const decodedSize = decodedImageSize(view.displayUrl);
+  if (decodedSize) shownSize.current = { url: view.displayUrl, size: decodedSize };
+  const naturalSize = shownSize.current?.url === view.displayUrl ? shownSize.current.size : undefined;
   const upgradeMessage = view.upgradeError === IMAGE_DECODE_FAILED_SENTINEL ? t("media.imageUnavailable") : view.upgradeError;
   const backdropUrl = backdrop && fit === "contain" ? safeCssBackdropUrl(view.displayUrl) : "";
   const imgClasses = `${imgClassName ? `${imgClassName} ` : ""}media-frame-img${view.blurred ? " is-preview-blur" : ""}`;
@@ -299,6 +309,7 @@ export function ProgressiveImage({
       {backdropUrl && <span className="media-frame-backdrop" style={{ backgroundImage: `url("${backdropUrl}")` }} aria-hidden="true" />}
       <img
         className={imgClasses}
+        style={naturalSize && styleFor?.(naturalSize)}
         src={view.displayUrl}
         alt={alt}
         data-media-variant={dataMediaVariant}

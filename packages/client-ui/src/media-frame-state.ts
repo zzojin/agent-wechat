@@ -5,18 +5,22 @@
 
 export const IMAGE_DECODE_FAILED_SENTINEL = "__image_decode_failed__";
 
+/** An image's own size in pixels, or the size it is shown at. */
+export type ImageSize = { width: number; height: number };
+
 const MAX_DECODED_URL_CACHE = 256;
-const decodedUrlCache = new Set<string>();
+/** Decoded image URLs and, when the browser reported it, each image's own size. */
+const decodedUrlCache = new Map<string, ImageSize | undefined>();
 
 /** Remember that an image URL has already finished loading and decoding in this session. */
-export function markImageDecoded(url: string): void {
+export function markImageDecoded(url: string, size?: ImageSize): void {
   if (!url) return;
   if (decodedUrlCache.has(url)) {
     decodedUrlCache.delete(url);
   }
-  decodedUrlCache.add(url);
+  decodedUrlCache.set(url, size);
   while (decodedUrlCache.size > MAX_DECODED_URL_CACHE) {
-    const oldest = decodedUrlCache.values().next().value;
+    const oldest = decodedUrlCache.keys().next().value;
     if (oldest === undefined) break;
     decodedUrlCache.delete(oldest);
   }
@@ -30,6 +34,11 @@ export function forgetDecodedImage(url: string): void {
 /** True when this URL was already decoded earlier in the page session. */
 export function isImageDecoded(url: string): boolean {
   return Boolean(url) && decodedUrlCache.has(url);
+}
+
+/** The own size of an image decoded earlier in the page session, when known. */
+export function decodedImageSize(url: string): ImageSize | undefined {
+  return decodedUrlCache.get(url);
 }
 
 /** Clear the in-memory decoded URL cache (used in tests). */
@@ -60,6 +69,7 @@ export type PreloadImageElement = {
   src: string;
   complete?: boolean;
   naturalWidth?: number;
+  naturalHeight?: number;
   onload: ((...args: never[]) => unknown) | null;
   onerror: ((...args: never[]) => unknown) | null;
   decode?: () => Promise<void>;
@@ -82,10 +92,10 @@ export function preloadImage(url: string, createImage?: () => PreloadImageElemen
 
   return new Promise<boolean>((resolve) => {
     let settled = false;
-    const finish = (ok: boolean) => {
+    const finish = (ok: boolean, size?: ImageSize) => {
       if (settled) return;
       settled = true;
-      if (ok) markImageDecoded(url);
+      if (ok) markImageDecoded(url, size);
       resolve(ok);
     };
 
@@ -98,15 +108,16 @@ export function preloadImage(url: string, createImage?: () => PreloadImageElemen
     }
 
     const settleLoaded = () => {
+      const size = img.naturalWidth && img.naturalHeight ? { width: img.naturalWidth, height: img.naturalHeight } : undefined;
       if (typeof img.decode === "function") {
         void img
           .decode()
           .catch(() => {
             /* Some valid images fail decode() after onload; still render them. */
           })
-          .finally(() => finish(true));
+          .finally(() => finish(true, size));
       } else {
-        finish(true);
+        finish(true, size);
       }
     };
 

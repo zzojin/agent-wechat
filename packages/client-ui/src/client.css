@@ -681,10 +681,6 @@ input:focus-visible {
   border-radius: 6px;
   object-fit: contain;
 }
-.sticker-card .media-preview {
-  width: 144px;
-  height: 144px;
-}
 .media-audio {
   width: min(300px, 100%);
 }
@@ -1149,9 +1145,13 @@ dialog.ui-dialog.group-edit {
   width: auto;
   max-width: min(348px, 100%);
 }
-.sticker-card .media-preview {
+/* These two name .media-frame to outrank media-frame.css, which would show a sticker at its own size. */
+.message .sticker-card .media-frame .media-preview {
   width: 144px;
   height: 144px;
+}
+.message .quote-preview .sticker-card .media-frame .media-preview {
+  max-height: 84px;
 }
 .photo-open {
   padding: 0;

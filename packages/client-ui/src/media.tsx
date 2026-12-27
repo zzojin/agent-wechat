@@ -1,6 +1,7 @@
 import { WECHAT_APP_SUBTYPE, WECHAT_MESSAGE_TYPE, type MediaAsset, type NativeMessage } from "@agent-wechat/shared";
-import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MediaDownload } from "./chat-media-download.tsx";
+import { chatPhotoStyle } from "./chat-photo-size.ts";
 import type { Connection } from "./connection.ts";
 import { ConversationItem } from "./conversation-scroll.tsx";
 import { fileSize } from "./file-size.ts";
@@ -185,8 +186,22 @@ function PendingContent({ item, file }: { item: PendingMedia; file?: string }) {
 
 function LocalPreview({ url, video, name, placeholder }: { url: string; video: boolean; name: string; placeholder: ReactNode }) {
   const [broken, setBroken] = useState(false);
+  // Takes no space until its own size is known, so it never shows at another size first.
+  const [style, setStyle] = useState<CSSProperties>({ width: 0, height: 0 });
   if (broken) return placeholder;
-  if (!video) return <img className="media-preview" src={url} alt={name} onError={() => setBroken(true)} />;
+  if (!video)
+    return (
+      <img
+        className="media-preview"
+        style={style}
+        src={url}
+        alt={name}
+        onLoad={({ currentTarget: { naturalWidth: width, naturalHeight: height } }) => {
+          setStyle(width && height ? chatPhotoStyle({ width, height }) : {});
+        }}
+        onError={() => setBroken(true)}
+      />
+    );
   return (
     <div className="video-poster">
       <video className="media-preview" src={url} muted preload="metadata" aria-label={name} onError={() => setBroken(true)}>
@@ -361,6 +376,7 @@ function ChatPhotoContent({
       dark={viewer}
       intrinsic={!previewOnly && !viewer}
       fit={previewOnly ? "cover" : "contain"}
+      styleFor={previewOnly || viewer ? undefined : chatPhotoStyle}
       alt={alt}
       loadingLabel={t("media.loadingImage")}
       imgClassName="media-preview"

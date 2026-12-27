@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import ts from "typescript";
 import {
   clearDecodedImageCache,
+  decodedImageSize,
   forgetDecodedImage,
   IMAGE_DECODE_FAILED_SENTINEL,
   isImageDecoded,
@@ -206,6 +207,38 @@ test("preloadImage decodes images before resolving, caches decoded URLs, and han
   });
   assert.equal(failed, false);
   assert.equal(isImageDecoded("blob:bad-1"), false);
+});
+
+test("preloadImage remembers an image's own size", async () => {
+  clearDecodedImageCache();
+  await preloadImage("blob:sized", () => {
+    const fake = { src: "", naturalWidth: 1080, naturalHeight: 2400, onload: null, onerror: null };
+    queueMicrotask(() => fake.onload?.());
+    return fake;
+  });
+  assert.deepEqual(decodedImageSize("blob:sized"), { width: 1080, height: 2400 });
+  forgetDecodedImage("blob:sized");
+  assert.equal(decodedImageSize("blob:sized"), undefined);
+});
+
+test("ProgressiveImage styles an image from its own size only when asked, and keeps the style after the cache drops it", async () => {
+  clearDecodedImageCache();
+  const { ProgressiveImage } = await import("../src/media-frame.tsx");
+  const { chatPhotoStyle } = await import("../src/chat-photo-size.ts");
+  markImageDecoded("blob:phone", { width: 1080, height: 2400 });
+  const seen = [];
+  const styleFor = (natural) => {
+    seen.push(natural);
+    return chatPhotoStyle(natural);
+  };
+  const view = await renderTree(createElement(ProgressiveImage, { src: "blob:phone", alt: "Phone", styleFor }));
+  assert.deepEqual(seen.at(-1), { width: 1080, height: 2400 });
+  clearDecodedImageCache();
+  seen.length = 0;
+  await view.rerender(createElement(ProgressiveImage, { src: "blob:phone", alt: "Phone again", styleFor }));
+  assert.deepEqual(seen.at(-1), { width: 1080, height: 2400 });
+  await view.unmount();
+  assert.deepEqual(chatPhotoStyle({ width: 1080, height: 2400 }), { width: 111, height: "auto", aspectRatio: "111 / 246", objectFit: "cover" });
 });
 
 test("resolveProgressiveImageState transitions cleanly through shimmer, blurred preview, crisp swap, and upgrade-failure fallback", () => {
