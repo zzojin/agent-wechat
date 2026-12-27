@@ -1985,14 +1985,14 @@ button.video-poster:hover:not(:disabled) .video-play,
   overflow-anchor: none;
 }
 .pinned-heading {
-  padding: 12px 12px 3px;
+  padding: 12px 8px 3px;
   color: var(--muted);
   font-size: 10px;
   font-weight: 600;
 }
 .pinned-divider {
   height: 1px;
-  margin: 8px 12px;
+  margin: 8px;
   background: var(--line);
 }
 .chat-row-frame {
@@ -2000,7 +2000,7 @@ button.video-poster:hover:not(:disabled) .video-play,
   display: flow-root;
 }
 .chat-row-frame .chat-row {
-  padding-right: 12px;
+  padding-right: 8px;
 }
 .chat-row-frame .chat-top {
   justify-content: flex-start;
@@ -2019,7 +2019,6 @@ button.video-poster:hover:not(:disabled) .video-play,
 }
 .thread-row-status {
   pointer-events: none;
-  right: 12px;
   gap: 6px;
 }
 .thread-row-status .icon {
@@ -2226,14 +2225,13 @@ button.video-poster:hover:not(:disabled) .video-play,
     opacity: 1;
     pointer-events: auto;
     height: 44px;
-    right: 2px;
   }
   .thread-row-actions button {
     width: 44px;
     height: 44px;
   }
   .chat-row-frame .chat-row {
-    padding-right: 94px;
+    padding-right: 100px;
   }
   .chat-row-frame .chat-top,
   .chat-row-frame:hover .chat-top,

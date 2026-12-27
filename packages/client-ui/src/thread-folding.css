@@ -39,7 +39,7 @@
   margin-top: 10px;
 }
 .thread-list-item .fold-notice-wrap {
-  margin: 4px 10px 6px;
+  margin: 4px 8px 6px;
 }
 
 /* Synthetic "Minimized Groups" row in Chats sidebar. */
@@ -78,7 +78,7 @@
 
 /* Drilled-in Minimized Groups sidebar view. */
 .minimized-sidebar-head {
-  padding: 20px 18px 14px;
+  padding: 20px 12px 14px;
   border-bottom: 1px solid var(--line);
   margin-bottom: 6px;
 }
